@@ -21,6 +21,9 @@
 #define _METEORMGR_HPP_
 
 #include <vector>
+#include <QList>
+#include <QString>
+#include <QVariantList>
 #include "StelModule.hpp"
 
 class Meteor;
@@ -75,12 +78,46 @@ public slots:
 	
 	//! Set the maximum velocity in km/s
 	void setMaxVelocity(int maxv);
-	
+
+	//! Get the meteor shower catalog with the current activity state.
+	//! The returned maps contain the shower name, ZHR, radiant position,
+	//! peak date and the current radiant altitude. Used by the QML page.
+	Q_INVOKABLE QVariantList getMeteorShowers();
+
 signals:
 	void zhrChanged(int);
 	
 private:
+	struct ShowerActivity
+	{
+		int year;
+		int zhr;
+		double start;
+		double finish;
+		double peak;
+		ShowerActivity() : year(0), zhr(0), start(-1.), finish(-1.), peak(-1.) {}
+	};
+
+	struct ShowerInfo
+	{
+		QString id;
+		QString designation;
+		QString parent;
+		int speed;
+		double radiantAlpha;
+		double radiantDelta;
+		double driftAlpha;
+		double driftDelta;
+		QList<ShowerActivity> activities;
+		ShowerInfo() : speed(0), radiantAlpha(0.), radiantDelta(0.),
+			driftAlpha(0.), driftDelta(0.) {}
+	};
+
+	void loadShowerCatalog();
+
 	std::vector<Meteor*> active;		// Vector containing all active meteors
+	QList<ShowerInfo> showers;
+	bool showersLoaded;
 	int ZHR;
 	int maxVelocity;
 	double zhrToWsr;  // factor to convert from zhr to whole earth per second rate
