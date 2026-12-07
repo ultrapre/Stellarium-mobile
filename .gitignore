@@ -15,3 +15,17 @@
 /docs/baseline/build/
 /docs/baseline/cache_stress/build*/
 /docs/baseline/baseline_current.json
+
+# Compiled Qt translation generated at repository root
+/*.qm
+
+# IDE and editor metadata
+/.idea/
+/.vscode/
+/.vs/
+*.user
+
+# Patch and backup leftovers
+*.orig
+*.rej
+*.bak
