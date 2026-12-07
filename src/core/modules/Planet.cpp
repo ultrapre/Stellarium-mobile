@@ -428,9 +428,9 @@ void Planet::computePosition(const double date)
 }
 
 // Compute the transformation matrix from the local Planet coordinate to the parent Planet coordinate
-void Planet::computeTransMatrix(double jd)
+void Planet::computeTransMatrix(double JDE)
 {
-	axisRotation = getSiderealTime(jd);
+	axisRotation = getSiderealTime(JDE - StelApp::getInstance().getCore()->computeDeltaT(JDE)/86400., JDE);
 
 	if (englishName=="Earth")
 	{
@@ -438,12 +438,12 @@ void Planet::computeTransMatrix(double jd)
 		// P = Rz(Chi_A) * Rx(-omega_A) * Rz(-psi_A) * Rx(eps_0), using the
 		// Vondrak et al. (2011) expressions valid for long time intervals.
 		double eps_A, chi_A, omega_A, psi_A;
-		getPrecessionAnglesVondrak(jd, &eps_A, &chi_A, &omega_A, &psi_A);
+		getPrecessionAnglesVondrak(JDE, &eps_A, &chi_A, &omega_A, &psi_A);
 		rotLocalToParent = Mat4d::zrotation(-psi_A) * Mat4d::xrotation(-omega_A) * Mat4d::zrotation(chi_A);
 
 		// Plus nutation IAU-2000B.
 		double deltaEps, deltaPsi;
-		getNutationAngles(jd, &deltaPsi, &deltaEps);
+		getNutationAngles(JDE, &deltaPsi, &deltaEps);
 		rotLocalToParent = rotLocalToParent
 			* Mat4d::xrotation(eps_A)
 			* Mat4d::zrotation(-deltaPsi)
@@ -453,7 +453,7 @@ void Planet::computeTransMatrix(double jd)
 	// not solar equator...
 	else if (parent)
 	{
-		rotLocalToParent = Mat4d::zrotation(re.ascendingNode - re.precessionRate*(jd-re.epoch)) * Mat4d::xrotation(re.obliquity);
+		rotLocalToParent = Mat4d::zrotation(re.ascendingNode - re.precessionRate*(JDE-re.epoch)) * Mat4d::xrotation(re.obliquity);
 	}
 }
 
@@ -480,18 +480,17 @@ void Planet::setRotEquatorialToVsop87(const Mat4d &m)
 }
 
 
-// Compute the z rotation to use from equatorial to geographic coordinates
-double Planet::getSiderealTime(double jd) const
+// For planets and Moons, in this context this is the rotation angle W of the Prime meridian from the ascending node of the planet equator on the ICRF equator.
+// We need both JD and JDE here for Earth. (For other planets only JDE.)
+double Planet::getSiderealTime(double JD, double JDE) const
 {
 	if (englishName=="Earth")
 	{
-		// The argument is used for both UT and TT in the sidereal-time
-		// expression. This keeps the historical mobile behaviour: callers
-		// pass UT, or TT followed by an explicit DeltaT correction.
-		return get_apparent_sidereal_time(jd, jd);
+		// Earth needs JD(UT) for the rotation angle and JDE(TT) for nutation.
+		return get_apparent_sidereal_time(JD, JDE); // degrees
 	}
 
-	double t = jd - re.epoch;
+	double t = JDE - re.epoch;
 	double rotations = t / (double) re.period;
 	double wholeRotations = floor(rotations);
 	double remainder = rotations - wholeRotations;

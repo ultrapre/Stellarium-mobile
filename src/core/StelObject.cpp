@@ -40,8 +40,8 @@ Vec3d StelObject::getEquinoxEquatorialPos(const StelCore* core) const
 Vec3d StelObject::getSideralPosGeometric(const StelCore* core) const
 {
 	// Hour Angle corrected to Delta-T value
-	double dt = (core->getDeltaT(core->getJDay())/240.)*M_PI/180.;
-	return Mat4d::zrotation(-core->getLocalSideralTime()+dt)* getEquinoxEquatorialPos(core);
+	double dt = (core->getDeltaT()/240.)*M_PI/180.;
+	return Mat4d::zrotation(-core->getLocalSiderealTime()+dt)* getEquinoxEquatorialPos(core);
 }
 
 // Get observer local sidereal coordinates, deflected by refraction
@@ -50,8 +50,8 @@ Vec3d StelObject::getSideralPosApparent(const StelCore* core) const
 	Vec3d v=getAltAzPosApparent(core);
 	v = core->altAzToEquinoxEqu(v, StelCore::RefractionOff);
 	// Hour Angle corrected to Delta-T value
-	double dt = (core->getDeltaT(core->getJDay())/240.)*M_PI/180.;
-	return Mat4d::zrotation(-core->getLocalSideralTime()+dt)*v;
+	double dt = (core->getDeltaT()/240.)*M_PI/180.;
+	return Mat4d::zrotation(-core->getLocalSiderealTime()+dt)*v;
 }
 
 Vec3d StelObject::getAltAzPosGeometric(const StelCore* core) const

@@ -135,13 +135,13 @@ double StelQuickStelItem::getJd() const
 	StelCore* core = StelApp::getInstance().getCore();
 	double jd = core->getJDay(); // (TT).
 	// Convert to UT (Note: what we really want is UTC).
-	jd -= StelApp::getInstance().getCore()->getDeltaT(jd) / 86400;
+	jd -= StelApp::getInstance().getCore()->computeDeltaT(jd) / 86400;
 	return jd;
 }
 
 void StelQuickStelItem::setJd(double value)
 {
-	value += StelApp::getInstance().getCore()->getDeltaT(value) / 86400;
+	value += StelApp::getInstance().getCore()->computeDeltaT(value) / 86400;
 	StelApp::getInstance().getCore()->setJDay(value);
 	emit timeChanged();
 }
@@ -282,7 +282,7 @@ QString StelQuickStelItem::getPrintableTime() const
 	// XXX: it would be better to merge the changes from trunk so that we can
 	// use getJD (-> UT) and getJDE (-> TT).
 	// Note: what we really want is UTC.
-	jd -= StelApp::getInstance().getCore()->getDeltaT(jd) / 86400;
+	jd -= StelApp::getInstance().getCore()->computeDeltaT(jd) / 86400;
 	QString time = StelApp::getInstance().getLocaleMgr().getPrintableDateLocal(jd) + " "
 			+ StelApp::getInstance().getLocaleMgr().getPrintableTimeLocal(jd);
 	return time.trimmed();

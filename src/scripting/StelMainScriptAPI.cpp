@@ -137,7 +137,7 @@ void StelMainScriptAPI::setDate(const QString& dt, const QString& spec, const bo
 	if (enableDeltaT)
 	{
 		// add Delta-T correction for date
-		core->setJDay(JD + core->getDeltaT(JD)/86400);
+		core->setJDay(JD + core->computeDeltaT(JD)/86400);
 	}
 	else
 	{
@@ -157,7 +157,7 @@ QString StelMainScriptAPI::getDate(const QString& spec)
 
 QString StelMainScriptAPI::getDeltaT() const
 {
-	return StelUtils::hoursToHmsStr(StelApp::getInstance().getCore()->getDeltaT(getJDay())/3600.);
+	return StelUtils::hoursToHmsStr(StelApp::getInstance().getCore()->getDeltaT()/3600.);
 }
 
 QString StelMainScriptAPI::getDeltaTAlgorithm() const
@@ -657,8 +657,8 @@ double StelMainScriptAPI::jdFromDateString(const QString& dt, const QString& spe
 
 		if (nowRe.capturedTexts().at(8) == "sidereal")
 		{
-			dayLength = core->getLocalSideralDayLength();
-			yearLength = core->getLocalSideralYearLength();
+			dayLength = core->getLocalSiderealDayLength();
+			yearLength = core->getLocalSiderealYearLength();
 			monthLength = 27.321661; // duration of Earth's sidereal month
 		}
 

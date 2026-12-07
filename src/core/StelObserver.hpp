@@ -48,7 +48,7 @@ public:
 	Vec3d getCenterVsop87Pos(void) const;
 	//! Get the distance between observer and home planet center in AU
 	double getDistanceFromCenter(void) const;
-	Mat4d getRotAltAzToEquatorial(double jd) const;
+	Mat4d getRotAltAzToEquatorial(double JD, double JDE) const;
 	Mat4d getRotEquatorialToVsop87(void) const;
 
 	virtual const QSharedPointer<Planet> getHomePlanet(void) const;

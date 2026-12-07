@@ -536,7 +536,7 @@ void BottomStelBar::updateText(bool updatePos)
 	bool displayDeltaT = false;
 	if (core->getCurrentLocation().planetName.contains("Earth"))
 	{
-		deltaT = core->getDeltaT(jd);
+		deltaT = core->computeDeltaT(jd);
 		displayDeltaT = true;		
 		sigma = StelUtils::getDeltaTStandardError(jd);
 		core->getCurrentDeltaTAlgorithmValidRange(jd, &validRangeInfo);

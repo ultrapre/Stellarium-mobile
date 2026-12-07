@@ -425,7 +425,7 @@ void Satellite::update(double)
 	{
 		StelCore* core = StelApp::getInstance().getCore();
 		double JD = core->getJDay();
-		epochTime = JD - core->getDeltaT(JD)/86400; // Delta T anti-correction for artificial satellites
+		epochTime = JD - core->computeDeltaT(JD)/86400; // Delta T anti-correction for artificial satellites
 
 		pSatWrapper->setEpoch(epochTime);
 		position                 = pSatWrapper->getTEMEPos();
@@ -599,7 +599,7 @@ QList<QVariantMap> Satellite::getPasses(double jdStartUT, int hours, double minA
 
 	// Restore the epoch used for drawing.
 	const double jdNowTT = core->getJDay();
-	const double jdNowUT = jdNowTT - core->getDeltaT(jdNowTT) / 86400.0;
+	const double jdNowUT = jdNowTT - core->computeDeltaT(jdNowTT) / 86400.0;
 	pSatWrapper->setEpoch(jdNowUT);
 	epochTime = jdNowUT;
 

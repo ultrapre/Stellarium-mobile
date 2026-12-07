@@ -272,23 +272,27 @@ public:
 
 	//! Get the sidereal time shifted by the observer longitude
 	//! @return the local sidereal time in radian
-	double getLocalSideralTime() const;
+	double getLocalSiderealTime() const;
 
 	//! Get the duration of a sidereal day for the current observer in day.
-	double getLocalSideralDayLength() const;
+	double getLocalSiderealDayLength() const;
 
 	//! Get the duration of a sidereal year for the current observer in days.
-	double getLocalSideralYearLength() const;
+	double getLocalSiderealYearLength() const;
 
 	//! Return the startup mode, can be preset|Preset or anything else
 	QString getStartupTimeMode();
 	void setStartupTimeMode(const QString& s);
 
-	//! Get Delta-T estimation for a given date.
-	//! @param jDay the date and time expressed as a julian day
-	//! @return Delta-T in seconds
-	//! @note Thanks to Rob van Gent which create a collection from many formulas for calculation of Delta-T: http://www.staff.science.uu.nl/~gent0113/deltat/deltat.htm
-	double getDeltaT(double jDay) const;
+	//! Compute Delta-T estimation for a given date [seconds].
+	//! DeltaT is the accumulated effect of earth's rotation slowly getting slower, mostly caused by tidal braking by the Moon.
+	//! @param JD the date and time expressed as a julian day
+	//! @return DeltaT in seconds
+	//! @note Thanks to Rob van Gent who created a collection from many formulas for calculation of DeltaT: http://www.staff.science.uu.nl/~gent0113/deltat/deltat.htm
+	//! @note Use this only if needed, prefer calling getDeltaT() for access to the current value.
+	double computeDeltaT(const double JD) const;
+	//! Get current DeltaT in seconds.
+	double getDeltaT() const;
 
 	//! Get info about valid range for current algorithm for calculation of Delta-T
 	//! @param jDay the JD
@@ -352,10 +356,16 @@ public slots:
 	//! Return to the default location and set default landscape with atmosphere and fog effects
 	void returnToHome();
 
-	//! Set the current date in Julian Day
+	//! Set the current date in Julian Day (TT).
 	void setJDay(double JD);
-	//! Get the current date in Julian Day
+	//! Get the current date in Julian Day (TT).
 	double getJDay() const;
+
+	//! Get the current date in Julian Day (UT).
+	double getJD() const;
+	//! Get the current date in Julian Day (TT).
+	//! The name is derived from the classical name "Ephemeris Time", of which TT is the successor.
+	double getJDE() const;
 
 	//! Set the current date in Modified Julian Day
 	void setMJDay(double MJD);

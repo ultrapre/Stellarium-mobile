@@ -196,21 +196,13 @@ double StelObserver::getDistanceFromCenter(void) const
 	return getHomePlanet()->getRadius() + (currentLocation.altitude/(1000*AU));
 }
 
-Mat4d StelObserver::getRotAltAzToEquatorial(double jd) const
+Mat4d StelObserver::getRotAltAzToEquatorial(double JD, double JDE) const
 {
-	double lat = currentLocation.latitude;
-	// TODO: Figure out how to keep continuity in sky as reach poles
+	double lat = qBound(-90.0, static_cast<double>(currentLocation.latitude), 90.0);
+	// TODO: Figure out how to keep continuity in sky as we reach poles
 	// otherwise sky jumps in rotation when reach poles in equatorial mode
 	// This is a kludge
-	if( lat > 90.0 )  lat = 90.0;
-	if( lat < -90.0 ) lat = -90.0;
-	// Include a DeltaT correction. Sidereal time and longitude here are both in degrees, but DeltaT in seconds of time.
-	// 360 degrees = 24hrs; 15 degrees = 1hr = 3600s; 1 degree = 240s
-	// Apply DeltaT correction only for Earth
-	double deltaT = 0.;
-	if (getHomePlanet()->getEnglishName()=="Earth")
-		deltaT = StelApp::getInstance().getCore()->getDeltaT(jd)/240.;
-	return Mat4d::zrotation((getHomePlanet()->getSiderealTime(jd)+currentLocation.longitude-deltaT)*M_PI/180.)
+	return Mat4d::zrotation((getHomePlanet()->getSiderealTime(JD, JDE)+static_cast<double>(currentLocation.longitude))*M_PI/180.)
 		* Mat4d::yrotation((90.-lat)*M_PI/180.);
 }
 

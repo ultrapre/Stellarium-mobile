@@ -723,7 +723,7 @@ StelProjector::ModelViewTranformP StelCore::getGalacticModelViewTransform(Refrac
 
 void StelCore::updateTransformMatrices()
 {
-	matAltAzToEquinoxEqu = position->getRotAltAzToEquatorial(JDay);
+	matAltAzToEquinoxEqu = position->getRotAltAzToEquatorial(getJD(), getJDE());
 	matEquinoxEquToAltAz = matAltAzToEquinoxEqu.transpose();
 
 	matEquinoxEquToJ2000 = matVsop87ToJ2000 * position->getRotEquatorialToVsop87();
@@ -801,6 +801,16 @@ void StelCore::setJDay(double JD)
 double StelCore::getJDay() const
 {
 	return JDay;
+}
+
+double StelCore::getJDE() const
+{
+	return JDay;
+}
+
+double StelCore::getJD() const
+{
+	return JDay - computeDeltaT(JDay)/86400.;
 }
 
 void StelCore::setMJDay(double MJD)
@@ -914,7 +924,7 @@ void StelCore::setTimeNow()
 {
 	double JD = StelUtils::getJDFromSystem();
 	// add Delta-T correction for actual time
-	setJDay(JD+getDeltaT(JD)/86400);
+	setJDay(JD+computeDeltaT(JD)/86400);
 }
 
 void StelCore::setTodayTime(const QTime& target)
@@ -938,11 +948,11 @@ bool StelCore::getIsTimeNow(void) const
 {
 	// cache last time to prevent to much slow system call
 	static double lastJD = getJDay();
-	static bool previousResult = (fabs(getJDay()-(StelUtils::getJDFromSystem()+getDeltaT(lastJD)/86400))<JD_SECOND);
+	static bool previousResult = (fabs(getJDay()-(StelUtils::getJDFromSystem()+computeDeltaT(lastJD)/86400))<JD_SECOND);
 	if (fabs(lastJD-getJDay())>JD_SECOND/4)
 	{
 		lastJD = getJDay();
-		previousResult = (fabs(getJDay()-(StelUtils::getJDFromSystem()+getDeltaT(lastJD)/86400))<JD_SECOND);
+		previousResult = (fabs(getJDay()-(StelUtils::getJDFromSystem()+computeDeltaT(lastJD)/86400))<JD_SECOND);
 	}
 	return previousResult;
 }
@@ -1160,19 +1170,20 @@ void StelCore::addSiderealDays(double d)
 }
 
 // Get the sidereal time shifted by the observer longitude
-double StelCore::getLocalSideralTime() const
+double StelCore::getLocalSiderealTime() const
 {
-	return (position->getHomePlanet()->getSiderealTime(JDay)+position->getCurrentLocation().longitude)*M_PI/180.;
+	// On Earth, this requires UT deliberately with all its faults, on other planets we use the more regular TT.
+	return (position->getHomePlanet()->getSiderealTime(getJD(), getJDE())+position->getCurrentLocation().longitude)*M_PI/180.;
 }
 
 //! Get the duration of a sidereal day for the current observer in day.
-double StelCore::getLocalSideralDayLength() const
+double StelCore::getLocalSiderealDayLength() const
 {
 	return position->getHomePlanet()->getSiderealDay();
 }
 
 //! Get the duration of a sidereal year for the current observer in days.
-double StelCore::getLocalSideralYearLength() const
+double StelCore::getLocalSiderealYearLength() const
 {
 	return position->getHomePlanet()->getSiderealPeriod();
 }
@@ -1279,7 +1290,14 @@ void StelCore::setStartupTimeMode(const QString& s)
 	startupTimeMode = s;
 }
 
-double StelCore::getDeltaT(double jDay) const
+// return current DeltaT in seconds. Public.
+double StelCore::getDeltaT() const
+{
+	return computeDeltaT(JDay);
+}
+
+// compute and return DeltaT in seconds. Try not to call it directly, current DeltaT, JD, and JDE are available.
+double StelCore::computeDeltaT(const double jDay) const
 {
 	double DeltaT = 0.;
 	double ndot = 0.;

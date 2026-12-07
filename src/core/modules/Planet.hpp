@@ -151,8 +151,9 @@ public:
 
 	const QString& getTextMapName() const {return texMapName;}	
 
-	// Compute the z rotation to use from equatorial to geographic coordinates
-	double getSiderealTime(double jd) const;
+	// For planets and Moons, in this context this is the rotation angle W of the Prime meridian from the ascending node of the planet equator on the ICRF equator.
+	// We need both JD and JDE here for Earth. (For other planets only JDE.)
+	double getSiderealTime(double JD, double JDE) const;
 	Mat4d getRotEquatorialToVsop87(void) const;
 	void setRotEquatorialToVsop87(const Mat4d &m);
 
