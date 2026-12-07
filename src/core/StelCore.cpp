@@ -747,6 +747,42 @@ Vec3d StelCore::getObserverHeliocentricEclipticPos() const
 {
 	return Vec3d(matAltAzToHeliocentricEcliptic[12], matAltAzToHeliocentricEcliptic[13], matAltAzToHeliocentricEcliptic[14]);
 }
+Vec3d StelCore::calculateAberrationVec(double JD) const
+{
+	Q_UNUSED(JD)
+	Vec3d vel = getCurrentPlanet()->getBarycentricEclipticVelocity(JD);
+	vel = matVsop87ToJ2000 * vel * (AU/(86400.0*SPEED_OF_LIGHT));
+	return vel;
+}
+
+Vec3d StelCore::getAberrationVec(double JD) const
+{
+	if (fuzzyEquals(JD, cachedAberrationJD, JD_SECOND) && (getCurrentPlanet() == cachedAberrationPlanet))
+		return getAberrationFactor() * cachedAberrationVec;
+
+	cachedAberrationVec = calculateAberrationVec(JD);
+	cachedAberrationJD = JD;
+	cachedAberrationPlanet = getCurrentPlanet();
+	return getAberrationFactor() * cachedAberrationVec;
+}
+
+Vec3d StelCore::calculateParallaxDiff(double JD) const
+{
+	Vec3d posNow = getCurrentPlanet()->getBarycentricEclipticPos(JD);
+	posNow = matVsop87ToJ2000 * (posNow * -1.);
+	return posNow;
+}
+
+Vec3d StelCore::getParallaxDiff(double JD) const
+{
+	if (fuzzyEquals(JD, cachedParallaxJD, JD_SECOND) && (getCurrentPlanet() == cachedParallaxPlanet))
+		return cachedParallaxDiff;
+
+	cachedParallaxDiff = calculateParallaxDiff(JD);
+	cachedParallaxJD = JD;
+	cachedParallaxPlanet = getCurrentPlanet();
+	return cachedParallaxDiff;
+}
 
 // Set the location to use by default at startup
 void StelCore::setDefaultLocationID(const QString& id)

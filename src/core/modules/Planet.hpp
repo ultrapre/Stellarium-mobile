@@ -190,6 +190,13 @@ public:
 
 	// Return the heliocentric ecliptical position
 	Vec3d getHeliocentricEclipticPos() const;
+	//! Return heliocentric ecliptic position at a given JDE.
+	Vec3d getHeliocentricEclipticPos(double JDE) const;
+	//! Return barycentric ecliptic position. Our VSOP87 solution is heliocentric,
+	//! so this equals the heliocentric position (solar barycentric offset is negligible).
+	Vec3d getBarycentricEclipticPos(double JD) const;
+	//! Return barycentric ecliptic velocity in AU/d.
+	Vec3d getBarycentricEclipticVelocity(double JD) const;
 	//! Get speed in AU/d in the rectangular ecliptic coordinate system around the parent body.
 	Vec3d getEclipticVelocity() const {return eclipticVelocity;}
 	//! Get heliocentric ecliptic velocity in AU/d.

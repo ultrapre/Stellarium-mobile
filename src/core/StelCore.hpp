@@ -250,6 +250,20 @@ public:
 	//! Return the observer heliocentric ecliptic position
 	Vec3d getObserverHeliocentricEclipticPos() const;
 
+	bool getUseAberration() const {return flagUseAberration;}
+	void setUseAberration(bool b) {flagUseAberration=b;}
+	double getAberrationFactor() const {return aberrationFactor;}
+	void setAberrationFactor(double f) {aberrationFactor=f;}
+	Vec3d getAberrationVec(double JD) const;
+	Vec3d calculateAberrationVec(double JD) const;
+
+	bool getUseParallax() const {return flagUseParallax;}
+	void setUseParallax(bool b) {flagUseParallax=b;}
+	double getParallaxFactor() const {return parallaxFactor;}
+	void setParallaxFactor(double f) {parallaxFactor=f;}
+	Vec3d getParallaxDiff(double JD) const;
+	Vec3d calculateParallaxDiff(double JD) const;
+
 	//! Get the informations on the current location
 	const StelLocation& getCurrentLocation() const;
 
@@ -594,6 +608,18 @@ private:
 	Vec3f deltaTCustomEquationCoeff;
 	float deltaTCustomNDot;
 	float deltaTCustomYear;
+
+	// Aberration and annual parallax
+	bool flagUseAberration = true;
+	double aberrationFactor = 1.0;
+	bool flagUseParallax = true;
+	double parallaxFactor = 1.0;
+	mutable Vec3d cachedAberrationVec;
+	mutable double cachedAberrationJD = -1e9;
+	mutable QSharedPointer<Planet> cachedAberrationPlanet;
+	mutable Vec3d cachedParallaxDiff;
+	mutable double cachedParallaxJD = -1e9;
+	mutable QSharedPointer<Planet> cachedParallaxPlanet;
 
 };
 

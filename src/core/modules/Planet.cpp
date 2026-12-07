@@ -582,6 +582,32 @@ void Planet::computePosition(const double dateJDE, Vec3d &eclPosition, Vec3d &ec
 	}
 }
 
+Vec3d Planet::getBarycentricEclipticPos(double JD) const
+{
+	return getHeliocentricEclipticPos(JD);
+}
+
+Vec3d Planet::getBarycentricEclipticVelocity(double JD) const
+{
+	Q_UNUSED(JD)
+	return getHeliocentricEclipticVelocity();
+}
+
+Vec3d Planet::getHeliocentricEclipticPos(double JDE) const
+{
+	Vec3d pos, vel;
+	computePosition(JDE, pos, vel);
+	const Planet* pp = parent.data();
+	while (pp)
+	{
+		Vec3d ppos, pvel;
+		pp->computePosition(JDE, ppos, pvel);
+		pos += ppos;
+		pp = pp->parent.data();
+	}
+	return pos;
+}
+
 //! Get heliocentric ecliptic velocity in AU/d.
 Vec3d Planet::getHeliocentricEclipticVelocity() const
 {
