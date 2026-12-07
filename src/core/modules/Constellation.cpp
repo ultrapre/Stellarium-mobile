@@ -20,9 +20,12 @@
 
 #include <algorithm>
 #include <QString>
+#include <QStringList>
 #include <QTextStream>
 #include <QDebug>
 #include <QFontMetrics>
+#include <QJsonArray>
+#include <QJsonValue>
 
 #include "StelProjector.hpp"
 #include "Constellation.hpp"
@@ -91,6 +94,105 @@ bool Constellation::read(const QString& record, StarMgr *starMgr)
 	{
 		XYZname+= asterism[ii]->getJ2000EquatorialPos(StelApp::getInstance().getCore());
 	}
+	XYZname.normalize();
+
+	return true;
+}
+
+bool Constellation::read(const QJsonObject& data, StarMgr *starMgr)
+{
+	const QString id = data.value("id").toString();
+	const QStringList idParts = id.split(' ', QString::SkipEmptyParts);
+	if (idParts.size() == 3 && idParts[0] == "CON")
+		abbreviation = idParts[2].trimmed();
+	else
+	{
+		qWarning().nospace() << "Bad constellation id: expected \"CON cultureName Abbrev\", got " << id;
+		return false;
+	}
+
+	const QJsonObject names = data.value("common_name").toObject();
+	englishName = names.value("english").toString().trimmed();
+	nativeName = names.value("native").toString().trimmed();
+	if (englishName.isEmpty())
+		englishName = nativeName;
+	if (englishName.isEmpty())
+		englishName = abbreviation;
+	nameI18 = englishName;
+
+	const QJsonArray linesArray = data.value("lines").toArray();
+	if (linesArray.isEmpty())
+	{
+		qWarning().nospace() << "Empty lines array found for constellation " << id;
+		return false;
+	}
+
+	// Only Hipparcos-number polylines are supported by the mobile star catalog.
+	QVector< QVector<unsigned int> > polylines;
+	foreach (const QJsonValue& polyVal, linesArray)
+	{
+		const QJsonArray polyLine = polyVal.toArray();
+		if (polyLine.size() < 2)
+			continue;
+
+		QVector<unsigned int> seq;
+		bool supported = true;
+		foreach (const QJsonValue& v, polyLine)
+		{
+			if (v.isDouble())
+				seq << static_cast<unsigned int>(v.toInt());
+			else
+			{
+				supported = false; // DSO references / dark-constellation coordinates
+				break;
+			}
+		}
+		if (!supported)
+		{
+			qWarning().nospace() << "Skipping unsupported line entry in constellation " << id;
+			continue;
+		}
+		polylines << seq;
+	}
+
+	unsigned int totalSegments = 0;
+	foreach (const QVector<unsigned int>& seq, polylines)
+		totalSegments += static_cast<unsigned int>(seq.size() - 1);
+	if (totalSegments == 0)
+		return false;
+
+	numberOfSegments = totalSegments;
+	asterism = new StelObjectP[numberOfSegments * 2];
+	unsigned int k = 0;
+	foreach (const QVector<unsigned int>& seq, polylines)
+	{
+		for (int i = 0; i + 1 < seq.size(); ++i)
+		{
+			asterism[k] = starMgr->searchHP(seq[i]);
+			if (!asterism[k++])
+			{
+				qWarning() << "Error in Constellation " << abbreviation << " asterism : can't find star HP= " << seq[i];
+				delete[] asterism;
+				asterism = NULL;
+				numberOfSegments = 0;
+				return false;
+			}
+			asterism[k] = starMgr->searchHP(seq[i + 1]);
+			if (!asterism[k])
+			{
+				qWarning() << "Error in Constellation " << abbreviation << " asterism : can't find star HP= " << seq[i + 1];
+				delete[] asterism;
+				asterism = NULL;
+				numberOfSegments = 0;
+				return false;
+			}
+			++k;
+		}
+	}
+
+	XYZname.set(0., 0., 0.);
+	for (unsigned int ii = 0; ii < numberOfSegments * 2; ++ii)
+		XYZname += asterism[ii]->getJ2000EquatorialPos(StelApp::getInstance().getCore());
 	XYZname.normalize();
 
 	return true;

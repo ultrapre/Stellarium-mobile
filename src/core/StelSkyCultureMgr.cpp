@@ -28,9 +28,36 @@
 #include <QStringList>
 #include <QVariant>
 #include <QDebug>
+#include <QFile>
 #include <QMap>
 #include <QMapIterator>
 #include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
+
+//! Read the top-level Markdown heading from description.md as the culture's English name.
+//! PC 26 sky cultures only ship index.json + description.md instead of info.ini.
+static QString englishNameFromDescription(const QString& dir)
+{
+	const QString descPath = StelFileMgr::findFile("skycultures/" + dir + "/description.md");
+	if (descPath.isEmpty())
+		return QString();
+
+	QFile f(descPath);
+	if (!f.open(QIODevice::ReadOnly))
+		return QString();
+
+	while (!f.atEnd())
+	{
+		const QString line = QString::fromUtf8(f.readLine()).trimmed();
+		if (line.isEmpty())
+			continue;
+		if (line.startsWith('#'))
+			return line.mid(1).trimmed();
+		break;
+	}
+	return QString();
+}
 
 StelSkyCultureMgr::StelSkyCultureMgr()
 {
@@ -39,15 +66,46 @@ StelSkyCultureMgr::StelSkyCultureMgr()
 	foreach (const QString& dir, cultureDirNames)
 	{
 		QString pdFile = StelFileMgr::findFile("skycultures/" + dir + "/info.ini");
-		if (pdFile.isEmpty())
+		if (!pdFile.isEmpty())
 		{
-			qWarning() << "WARNING: unable to successfully read info.ini file from skyculture dir" << QDir::toNativeSeparators(dir);
-			return;
+			QSettings pd(pdFile, StelIniFormat);
+			dirToNameEnglish[dir].englishName = pd.value("info/name").toString();
+			dirToNameEnglish[dir].author = pd.value("info/author").toString();
+			continue;
 		}
-		QSettings pd(pdFile, StelIniFormat);
-		dirToNameEnglish[dir].englishName = pd.value("info/name").toString();
-		dirToNameEnglish[dir].author = pd.value("info/author").toString();
-	}	
+
+		// PC 26.x format: index.json + description.md
+		const QString indexFile = StelFileMgr::findFile("skycultures/" + dir + "/index.json");
+		if (indexFile.isEmpty())
+		{
+			qWarning() << "WARNING: no info.ini or index.json found in skyculture dir" << QDir::toNativeSeparators(dir);
+			continue;
+		}
+
+		QFile f(indexFile);
+		if (!f.open(QIODevice::ReadOnly))
+		{
+			qWarning() << "WARNING: unable to open index.json in skyculture dir" << QDir::toNativeSeparators(dir);
+			continue;
+		}
+		QJsonParseError parseError;
+		const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &parseError);
+		f.close();
+		if (parseError.error != QJsonParseError::NoError || !doc.isObject())
+		{
+			qWarning() << "WARNING: invalid index.json in skyculture dir" << QDir::toNativeSeparators(dir) << parseError.errorString();
+			continue;
+		}
+
+		const QJsonObject obj = doc.object();
+		QString name = englishNameFromDescription(dir);
+		if (name.isEmpty())
+			name = obj.value("id").toString();
+		if (name.isEmpty())
+			name = dir;
+		dirToNameEnglish[dir].englishName = name;
+		dirToNameEnglish[dir].author = obj.value("author").toString();
+	}
 }
 
 

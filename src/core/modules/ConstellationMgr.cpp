@@ -26,6 +26,10 @@
 #include <QString>
 #include <QStringList>
 #include <QDir>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
 
 #include "ConstellationMgr.hpp"
 #include "Constellation.hpp"
@@ -142,17 +146,26 @@ void ConstellationMgr::updateSkyCulture(const QString& skyCultureDir)
 	deselectConstellations();
 
 	QString fic = StelFileMgr::findFile("skycultures/"+skyCultureDir+"/constellationship.fab");
-	if (fic.isEmpty())
-		qWarning() << "ERROR loading constellation lines and art from file: " << fic;
-	else
+	if (!fic.isEmpty())
+	{
 		loadLinesAndArt(fic, conArtFile, skyCultureDir);
 
-	// load constellation names
-	fic = StelFileMgr::findFile("skycultures/" + skyCultureDir + "/constellation_names.eng.fab");
-	if (fic.isEmpty())
-		qWarning() << "ERROR loading constellation names from file: " << fic;
+		// load constellation names
+		fic = StelFileMgr::findFile("skycultures/" + skyCultureDir + "/constellation_names.eng.fab");
+		if (fic.isEmpty())
+			qWarning() << "ERROR loading constellation names from file: " << fic;
+		else
+			loadNames(fic);
+	}
 	else
-		loadNames(fic);
+	{
+		// PC 26.x sky cultures ship a single index.json instead of the legacy .fab files.
+		const QString jsonFile = StelFileMgr::findFile("skycultures/" + skyCultureDir + "/index.json");
+		if (jsonFile.isEmpty())
+			qWarning() << "ERROR loading constellation lines: neither constellationship.fab nor index.json found for" << skyCultureDir;
+		else
+			loadLinesNamesAndArtJson(jsonFile, skyCultureDir);
+	}
 
 	// Translate constellation names for the new sky culture
 	updateI18n();
@@ -508,6 +521,166 @@ void ConstellationMgr::loadLinesAndArt(const QString &fileName, const QString &a
 
 	qDebug() << "Loaded" << readOk << "/" << totalRecords << "constellation art records successfully for culture" << cultureName;
 	fic.close();
+}
+
+void ConstellationMgr::loadLinesNamesAndArtJson(const QString& jsonFile, const QString& cultureName)
+{
+	QFile in(jsonFile);
+	if (!in.open(QIODevice::ReadOnly))
+	{
+		qWarning() << "Can't open sky culture file" << QDir::toNativeSeparators(jsonFile) << "for culture" << cultureName;
+		return;
+	}
+	QJsonParseError parseError;
+	const QJsonDocument doc = QJsonDocument::fromJson(in.readAll(), &parseError);
+	in.close();
+	if (parseError.error != QJsonParseError::NoError || !doc.isObject())
+	{
+		qWarning() << "Invalid sky culture file" << QDir::toNativeSeparators(jsonFile) << parseError.errorString();
+		return;
+	}
+
+	// delete existing data, if any
+	vector<Constellation*>::iterator iter;
+	for (iter = asterisms.begin(); iter != asterisms.end(); ++iter)
+		delete(*iter);
+	asterisms.clear();
+
+	const QJsonArray constellationsData = doc.object().value("constellations").toArray();
+	int readOk = 0;
+	foreach (const QJsonValue& value, constellationsData)
+	{
+		const QJsonObject consObj = value.toObject();
+		Constellation* cons = new Constellation;
+		if (!cons->read(consObj, hipStarMgr))
+		{
+			delete cons;
+			continue;
+		}
+		cons->artFader.setMaxValue(artIntensity);
+		cons->setFlagArt(artDisplayed);
+		cons->setFlagBoundaries(boundariesDisplayed);
+		cons->setFlagLines(linesDisplayed);
+		cons->setFlagLabels(namesDisplayed);
+		asterisms.push_back(cons);
+		++readOk;
+
+		// Load constellation art (image + 3 anchor points)
+		const QJsonObject imgData = consObj.value("image").toObject();
+		if (imgData.isEmpty())
+			continue;
+		const QJsonArray anchors = imgData.value("anchors").toArray();
+		if (anchors.size() < 3)
+		{
+			qWarning().nospace() << "Bad number of anchors (" << anchors.size() << ") for image in constellation " << consObj.value("id").toString();
+			continue;
+		}
+		const QJsonObject anchor1 = anchors.at(0).toObject();
+		const QJsonObject anchor2 = anchors.at(1).toObject();
+		const QJsonObject anchor3 = anchors.at(2).toObject();
+		const QJsonArray xy1 = anchor1.value("pos").toArray();
+		const QJsonArray xy2 = anchor2.value("pos").toArray();
+		const QJsonArray xy3 = anchor3.value("pos").toArray();
+		if (xy1.size() != 2 || xy2.size() != 2 || xy3.size() != 2)
+		{
+			qWarning() << "Bad anchor position array for image in constellation" << consObj.value("id").toString();
+			continue;
+		}
+		const int x1 = xy1.at(0).toInt();
+		const int y1 = xy1.at(1).toInt();
+		const int x2 = xy2.at(0).toInt();
+		const int y2 = xy2.at(1).toInt();
+		const int x3 = xy3.at(0).toInt();
+		const int y3 = xy3.at(1).toInt();
+		const int hp1 = anchor1.value("hip").toInt();
+		const int hp2 = anchor2.value("hip").toInt();
+		const int hp3 = anchor3.value("hip").toInt();
+
+		const QJsonArray sizeData = imgData.value("size").toArray();
+		if (sizeData.size() != 2)
+		{
+			qWarning() << "Bad length of \"size\" array for image in constellation" << consObj.value("id").toString();
+			continue;
+		}
+		const int texSizeX = sizeData.at(0).toInt();
+		const int texSizeY = sizeData.at(1).toInt();
+
+		const QString texfile = imgData.value("file").toString();
+		const QString texturePath = StelFileMgr::findFile("skycultures/" + cultureName + "/" + texfile);
+		if (texturePath.isEmpty())
+		{
+			qWarning() << "ERROR: could not find texture" << QDir::toNativeSeparators(texfile);
+			continue;
+		}
+		cons->artTexture = StelApp::getInstance().getTextureManager().createTexture(texturePath);
+
+		StelCore* core = StelApp::getInstance().getCore();
+		StelObjectP s1obj = hipStarMgr->searchHP(hp1);
+		StelObjectP s2obj = hipStarMgr->searchHP(hp2);
+		StelObjectP s3obj = hipStarMgr->searchHP(hp3);
+		if (s1obj.isNull() || s2obj.isNull() || s3obj.isNull())
+		{
+			qWarning() << "ERROR: could not find stars:" << hp1 << hp2 << hp3 << "in constellation" << consObj.value("id").toString();
+			continue;
+		}
+
+		const Vec3d s1 = s1obj->getJ2000EquatorialPos(core);
+		const Vec3d s2 = s2obj->getJ2000EquatorialPos(core);
+		const Vec3d s3 = s3obj->getJ2000EquatorialPos(core);
+
+		// To transform from texture coordinate to 2d coordinate we need to find X with XA = B
+		// A formed of 4 points in texture coordinate, B formed with 4 points in 3d coordinate
+		// We need 3 stars and the 4th point is deduced from the other to get a normal base
+		// X = B inv(A)
+		const Vec3d s4 = s1 + ((s2 - s1) ^ (s3 - s1));
+		const Mat4d B(s1[0], s1[1], s1[2], 1, s2[0], s2[1], s2[2], 1, s3[0], s3[1], s3[2], 1, s4[0], s4[1], s4[2], 1);
+		const Mat4d A(x1, texSizeY - y1, 0., 1., x2, texSizeY - y2, 0., 1., x3, texSizeY - y3, 0., 1., x1, texSizeY - y1, texSizeX, 1.);
+		const Mat4d X = B * A.inverse();
+
+		// Tessellate on the plane assuming a tangential projection for the image
+		static const int nbPoints = 5;
+		QVector<Vec2f> texCoords;
+		texCoords.reserve(nbPoints*nbPoints*6);
+		for (int j = 0; j < nbPoints; ++j)
+		{
+			for (int i = 0; i < nbPoints; ++i)
+			{
+				texCoords << Vec2f((static_cast<float>(i))/nbPoints, (static_cast<float>(j))/nbPoints);
+				texCoords << Vec2f((static_cast<float>(i)+1.f)/nbPoints, (static_cast<float>(j))/nbPoints);
+				texCoords << Vec2f((static_cast<float>(i))/nbPoints, (static_cast<float>(j)+1.f)/nbPoints);
+				texCoords << Vec2f((static_cast<float>(i)+1.f)/nbPoints, (static_cast<float>(j))/nbPoints);
+				texCoords << Vec2f((static_cast<float>(i)+1.f)/nbPoints, (static_cast<float>(j)+1.f)/nbPoints);
+				texCoords << Vec2f((static_cast<float>(i))/nbPoints, (static_cast<float>(j)+1.f)/nbPoints);
+			}
+		}
+
+		QVector<Vec3d> contour;
+		contour.reserve(texCoords.size());
+		foreach (const Vec2f& v, texCoords)
+		{
+			Vec3d vertex = X * Vec3d(static_cast<double>(v[0]) * texSizeX, static_cast<double>(v[1]) * texSizeY, 0.);
+			vertex.normalize();
+			contour << vertex;
+		}
+
+		cons->artPolygon.vertex = contour;
+		cons->artPolygon.texCoords = texCoords;
+		cons->artPolygon.primitiveType = StelVertexArray::Triangles;
+
+		Vec3d tmp(X * Vec3d(0.5*texSizeX, 0.5*texSizeY, 0.));
+		tmp.normalize();
+		const Vec3d tmp2 = X * Vec3d(0., 0., 0.);
+		cons->boundingCap.n = tmp;
+		cons->boundingCap.d = tmp*tmp2;
+	}
+
+	qDebug() << "Loaded" << readOk << "/" << constellationsData.size() << "constellation records successfully for culture" << cultureName;
+
+	// Set current states
+	setFlagArt(artDisplayed);
+	setFlagLines(linesDisplayed);
+	setFlagLabels(namesDisplayed);
+	setFlagBoundaries(boundariesDisplayed);
 }
 
 void ConstellationMgr::draw(StelCore* core)

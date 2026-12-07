@@ -248,6 +248,11 @@ private:
 	//! @param cultureName A string ID of the current skyculture
 	void loadLinesAndArt(const QString& fileName, const QString& artfileName, const QString& cultureName);
 
+	//! Load constellation lines, names and art from a PC 26.x index.json file.
+	//! @param jsonFile The path to the sky culture's index.json.
+	//! @param cultureName A string ID of the current skyculture
+	void loadLinesNamesAndArtJson(const QString& jsonFile, const QString& cultureName);
+
 	//! Load the constellation boundary file.
 	//! This function deletes any currently loaded constellation boundaries
 	//! and loads a new set from the file passed as the parameter.  The boundary

@@ -24,6 +24,7 @@
 #include <vector>
 #include <QString>
 #include <QFont>
+#include <QJsonObject>
 
 #include "StelObject.hpp"
 #include "StelUtils.hpp"
@@ -76,6 +77,11 @@ private:
 	//! @param starMgr a pointer to the StarManager object.
 	//! @return false if can't parse record, else true.
 	bool read(const QString& record, StarMgr *starMgr);
+	//! Build the constellation from a PC 26.x index.json "constellations" entry.
+	//! @param data JSON object with id/lines/common_name fields.
+	//! @param starMgr a pointer to the StarManager object.
+	//! @return false if can't parse record, else true.
+	bool read(const QJsonObject& data, StarMgr *starMgr);
 
 	//! Draw the constellation name
 	void drawName(StelPainter& sPainter) const;
