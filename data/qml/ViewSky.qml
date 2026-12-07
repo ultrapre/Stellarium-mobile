@@ -163,24 +163,93 @@ StelDialog {
             text: qsTr("Show toast survey")
         }
 
-        StelIndexSelector {
-            label: qsTr("Projection")
-            valueText: stellarium.projectionName
-            onStep: stellarium.cycleProjection(delta)
-        }
+        // Projection selector (CORE-015): tap to cycle through the
+        // projections compiled into the 0.13 projector hierarchy.
+        Item {
+            width: parent.width
+            height: 45*rootStyle.scale
 
-        StelToggleRow {
-            label: qsTr("Equation of time")
-            value: stellarium.equationOfTimeEnabled
-            onToggled: stellarium.equationOfTimeEnabled = value
+            Text {
+                anchors {
+                    left: parent.left
+                    leftMargin: rootStyle.margin + rootStyle.safeLeftMargin
+                    verticalCenter: parent.verticalCenter
+                }
+                text: qsTr("Projection")
+                color: "white"
+                font.pixelSize: rootStyle.fontNormalSize
+            }
+            Text {
+                anchors {
+                    right: parent.right
+                    rightMargin: rootStyle.margin
+                    verticalCenter: parent.verticalCenter
+                }
+                text: stellarium.projectionName
+                color: "white"
+                font.pixelSize: rootStyle.fontNormalSize
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: stellarium.cycleProjection(1)
+            }
         }
+        // Equation of time readout (CORE-043).
+        Item {
+            width: parent.width
+            height: 45*rootStyle.scale
 
-        StelToggleRow {
-            label: qsTr("Pointer coordinates")
-            value: stellarium.pointerCoordinatesEnabled
-            onToggled: stellarium.pointerCoordinatesEnabled = value
+            Text {
+                anchors {
+                    left: parent.left
+                    leftMargin: rootStyle.margin + rootStyle.safeLeftMargin
+                    verticalCenter: parent.verticalCenter
+                }
+                text: qsTr("Equation of time")
+                color: "white"
+                font.pixelSize: rootStyle.fontNormalSize
+            }
+            StelCheckBox {
+                anchors {
+                    right: parent.right
+                    rightMargin: rootStyle.margin
+                    verticalCenter: parent.verticalCenter
+                }
+                checked: stellarium.equationOfTimeEnabled
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: stellarium.equationOfTimeEnabled = !stellarium.equationOfTimeEnabled
+            }
         }
-        StelListItem {
+        // Pointer coordinate readout (CORE-044).
+        Item {
+            width: parent.width
+            height: 45*rootStyle.scale
+
+            Text {
+                anchors {
+                    left: parent.left
+                    leftMargin: rootStyle.margin + rootStyle.safeLeftMargin
+                    verticalCenter: parent.verticalCenter
+                }
+                text: qsTr("Pointer coordinates")
+                color: "white"
+                font.pixelSize: rootStyle.fontNormalSize
+            }
+            StelCheckBox {
+                anchors {
+                    right: parent.right
+                    rightMargin: rootStyle.margin
+                    verticalCenter: parent.verticalCenter
+                }
+                checked: stellarium.pointerCoordinatesEnabled
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: stellarium.pointerCoordinatesEnabled = !stellarium.pointerCoordinatesEnabled
+            }
+        }        StelListItem {
             checkbox: true
             action: "actionHorizontal_Flip"
             setting: "projection/flip_horz"
