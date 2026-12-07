@@ -24,6 +24,7 @@
 #endif
 
 #include "StelUtils.hpp"
+#include "StelTranslator.hpp"
 #include "VecMath.hpp"
 #include <QString>
 #include <QStringList>
@@ -1123,7 +1124,7 @@ QString hoursToHmsStr(const double hours)
 */
 
 // return true if year is a leap year. Observes 1582 switch from Julian to Gregorian Calendar.
-static bool isLeapYear(const int year)
+bool isLeapYear(const int year)
 {
 	if (year>1582)
 	{
@@ -1137,14 +1138,14 @@ static bool isLeapYear(const int year)
 }
 
 // Find day number for date in year. Meeus, AA 2nd, 1998, ch.7 p.65
-static int dayInYear(const int year, const int month, const int day)
+int dayInYear(const int year, const int month, const int day)
 {
 	const int k=(isLeapYear(year) ? 1:2);
 	return static_cast<int>(275*month/9) - k*static_cast<int>((month+9)/12) + day -30;
 }
 
 // Return a fractional year like YYYY.ddddd.
-static double yearFraction(const int year, const int month, const double day)
+double yearFraction(const int year, const int month, const double day)
 {
 	const double d=dayInYear(year, month, 0)+day;
 	const double daysInYear=(isLeapYear(year) ? 366.0 : 365.0);
@@ -1841,6 +1842,97 @@ QString getUserAgentString()
 
     // Set user agent as "Stellarium/$version$ ($operating system$; $CPU architecture$)"
     return QString("Stellarium/%1 (%2; %3)").arg(StelUtils::getApplicationVersion(), os, QSysInfo::currentCpuArchitecture());
+}
+
+Vec3i dateFromDayYear(const int day, const int year)
+{
+	const int k=(isLeapYear(year) ? 1:2);
+	int month = day<32 ? 1 : static_cast<int>(9.f*(k+day)/275.f+0.98f);
+	int monthDay = day - static_cast<int>(275.f*month/9.f) + k*static_cast<int>((month+9)/12.f) + 30;
+	return Vec3i(year, month, monthDay);
+}
+
+int getDayOfWeek(int year, int month, int day)
+{
+	double JD;
+	getJDFromDate(&JD, year, month, day, 0, 0, 0);
+	return getDayOfWeek(JD);
+}
+
+void getDateTimeFromJulianDay(const double julianDay, int *year, int *month, int *day, int *hour, int *minute, int *second, int *millis)
+{
+	bool wrapDay;
+	getTimeFromJulianDay(julianDay, hour, minute, second, &wrapDay);
+	if (wrapDay)
+		getDateFromJulianDay(julianDay+0.1, year, month, day);
+	else
+		getDateFromJulianDay(julianDay, year, month, day);
+	if (millis)
+		*millis = 0;
+}
+
+double getHoursFromJulianDay(const double julianDay)
+{
+	int hr, min, sec;
+	getTimeFromJulianDay(julianDay, &hr, &min, &sec);
+	return static_cast<double>(hr)+static_cast<double>(min)/60.+static_cast<double>(sec)/3600.;
+}
+
+QString getHoursMinutesFromJulianDay(const double julianDay)
+{
+	int hr, min, sec;
+	getTimeFromJulianDay(julianDay, &hr, &min, &sec);
+	int m = qRound(min + sec/60.);
+	if (m==60)
+	{
+		hr += 1;
+		m = 0;
+	}
+	if (hr>=24)
+		hr -= 24;
+	return QString("%1:%2").arg(hr, 2, 10, QChar('0')).arg(m, 2, 10, QChar('0'));
+}
+
+QString narrateDecimal(double num, int decimals)
+{
+	QString numStr=QString::number(std::fabs(num), 'f', decimals);
+	if (QLocale::system().language()==QLocale::German)
+		numStr=numStr.replace('.', ',');
+	if (num<0.)
+		numStr.prepend(q_("minus") + " ");
+	return numStr;
+}
+
+QString daysFloatToDHMS(float days)
+{
+	float remain = days;
+	int d = static_cast<int>(remain); remain -= d;
+	remain *= 24.0f;
+	int h = static_cast<int>(remain); remain -= h;
+	remain *= 60.0f;
+	int m = static_cast<int>(remain); remain -= m;
+	remain *= 60.0f;
+	return QString("%1%2 %3%4 %5%6 %7%8")
+		.arg(d).arg(qc_("d", "duration"))
+		.arg(h).arg(qc_("h", "duration"))
+		.arg(m).arg(qc_("m", "duration"))
+		.arg(remain).arg(qc_("s", "duration"));
+}
+
+QString daysFloatToDHMSnarration(float days)
+{
+	float remain = days;
+	int d = static_cast<int>(remain); remain -= d;
+	remain *= 24.0f;
+	int h = static_cast<int>(remain); remain -= h;
+	remain *= 60.0f;
+	int m = static_cast<int>(remain); remain -= m;
+	remain *= 60.0f;
+	return QString("%1 %2 %3 %4 %5 %6 %7 %8 %9").arg(
+		QString::number(d), qc_("days", "duration"),
+		QString::number(h), qc_("hours", "duration"),
+		QString::number(m), qc_("minutes", "duration"), qc_("and", "object narration"),
+		narrateDecimal(remain, 0), qc_("seconds", "duration"));
 }
 
 } // end of the StelUtils namespace

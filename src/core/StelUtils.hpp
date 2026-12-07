@@ -622,6 +622,75 @@ namespace StelUtils
 
     //! Return the name and the version of operating system, i.e. "Mac OS X 10.7"
     QString getOperatingSystemInfo();
+
+	// --- PC-compatible helpers -------------------------------------------
+	//! Integer modulo where the result is always nonnegative. [0..b)
+	inline int imod(const int a, const int b){ int ret = a % b; if(ret < 0) ret+=b; return ret; }
+	//! Integer modulo where the result is always positive. [1..b]
+	inline int amod(const int a, const int b){ int ret = a % b; if(ret <= 0) ret+=b; return ret; }
+	//! Integer interval modulo. [a..b)
+	inline int amod(const int x, const int a, const int b){ if (a==b) return x; return imod(x-a, b-a)+a; }
+	//! Double modulo where the result is always nonnegative. [0..b)
+	inline double fmodpos(const double a, const double b){ double ret = std::fmod(a, b); if(ret < 0) ret+=b; return ret; }
+	inline float fmodpos(const float a, const float b){ float ret = std::fmod(a, b); if(ret < 0) ret+=b; return ret; }
+
+	//! Coordinate transformation from equatorial to ecliptical
+	inline void equToEcl(const double raRad, const double decRad, const double eclRad, double *lambdaRad, double *betaRad){
+		*lambdaRad=std::atan2(std::sin(raRad)*std::cos(eclRad)+std::tan(decRad)*std::sin(eclRad), std::cos(raRad));
+		*betaRad=std::asin(std::sin(decRad)*std::cos(eclRad)-std::cos(decRad)*std::sin(eclRad)*std::sin(raRad));
+	}
+	//! Coordinate transformation from ecliptical to equatorial
+	inline void eclToEqu(const double lambdaRad, const double betaRad, const double eclRad, double *raRad, double *decRad){
+		*raRad = std::atan2(std::sin(lambdaRad)*std::cos(eclRad)-std::tan(betaRad)*std::sin(eclRad), std::cos(lambdaRad));
+		*decRad = std::asin(std::sin(betaRad)*std::cos(eclRad)+std::cos(betaRad)*std::sin(eclRad)*std::sin(lambdaRad));
+	}
+
+	//! Interpolate y2 at fractional step n using three equally spaced values.
+	template<class T> T interpolate3(T n, T y1, T y2, T y3)
+	{
+		T a = y2-y1;
+		T b = y3-y2;
+		T c = b-a;
+		return y2 + n * 0.5f * (a + b + n * c);
+	}
+	//! Interpolate y3 at fractional step n using five equally spaced values.
+	template<class T> T interpolate5(T n, T y1, T y2, T y3, T y4, T y5)
+	{
+		T A=y2-y1; T B=y3-y2; T C=y4-y3; T D=y5-y4;
+		T E=B-A; T F=C-B; T G=D-C;
+		T H=F-E; T J=G-F;
+		T K=J-H;
+		return (((K*(1.0/24.0)*n + (H+J)/12.0)*n  + (F*0.5-K/24.0))*n + ((B+C)*0.5 - (H+J)/12.0))*n +y3;
+	}
+
+	bool isLeapYear(const int year);
+	int dayInYear(const int year, const int month, const int day);
+	Vec3i dateFromDayYear(const int day, const int year);
+	double yearFraction(const int year, const int month, const double day);
+
+	inline double getJDFromBesselianEpoch(const double epoch)
+	{
+		return 2400000.5 + (15019.81352 + (epoch - 1900.0) * 365.242198781);
+	}
+	inline double getJDFromJulianEpoch(const double epoch)
+	{
+		return 2451545.0 + (epoch - 2000.0) * 365.25;
+	}
+
+	int getDayOfWeek(int year, int month, int day);
+	inline int getDayOfWeek(double JD)
+	{
+		double d= fmodpos(JD+1.5, 7);
+		return static_cast<int>(std::lround(std::floor(d)));
+	}
+
+	void getDateTimeFromJulianDay(const double julianDay, int *year, int *month, int *day, int *hour, int *minute, int *second, int *millis=Q_NULLPTR);
+	double getHoursFromJulianDay(const double julianDay);
+	QString getHoursMinutesFromJulianDay(const double julianDay);
+
+	QString narrateDecimal(double num, int decimals=2);
+	QString daysFloatToDHMS(float days);
+	QString daysFloatToDHMSnarration(float days);
 }
 
 #endif // _STELUTILS_HPP_
