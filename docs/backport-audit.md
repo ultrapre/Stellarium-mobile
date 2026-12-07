@@ -352,6 +352,26 @@
 - 基线链：`baseline_after_B2.json` → `baseline_after_A7.json` → `baseline_after_A4.json`（与 A7 相同）→ `baseline_before_A8.json`（加入 cap 段）→ `baseline_after_A8.json` → `baseline_after_B1.json`（A8b 之后仍匹配，未新增 JSON）。
 - 所有既有未提交业务改动仍未触碰。
 
+### 3.14 卫星过境可见性（CORE-023，单次回移即可用）
+
+目标：过境列表不再只给几何高度，标出地影/日照与估计亮度，区分“几何可见”和“肉眼可见”。
+
+- `gSatWrapper::getVisibilityPredict()` 原来用 `StelCore` 当前时刻的太阳高度判断观测者白昼；预测未来过境时会把“当前”白天/黑夜错误地套到所有过境上。新增 `getObserverSunAltitude()`，用 wrapper epoch 的观测者 ECI 位置与太阳 ECI 方向求几何太阳高度，`getVisibilityPredict()` 改用它。
+- `Satellite::getPasses()` 在每次过境最高点把 epoch 设为该时刻，记录：
+  - `visibility`：1 = RADAR_SUN（观测地白天）、2 = VISIBLE（观测地黑夜且卫星受日照）、3 = RADAR_NIGHT（地影内）、4 = 地平线下；
+  - `visible`；
+  - `magnitude`：沿用 `getVMagnitude` 的 `stdMag - 15.75 + 2.5·log10(range²/fracil)`；无标准星等或非可见时为 -99。
+- `SatellitePasses.qml` 增加可见性行：可见时显示“可见 · 星等 X”，地影内显示“地影内”，白天显示“受日照，但天空过亮”；页脚改为已考虑地影与观测地白昼、星等为近似值。
+
+限制与取舍：
+- 太阳 ECI 方向仍取 `StelCore` 当前时刻的太阳位置；过境窗口 ≤72h 内太阳赤经/赤纬漂移小于 1°，对白昼/地影判断的影响可忽略。若要严格按过境时刻，需要给 `getSunECIPos()` 增加时间参数。
+- 每个过境只按最高点判定可见性；跨晨昏线的过境可能只有部分时段可见。
+- 星等沿用 0.13 的 McCants 模型，未加消光和相位函数细化；高轨或大尺寸目标误差较大。
+
+验证：
+- x86_64 模拟器（GPS 39.24°N/123.15°W，当地深夜）打开卫星过境页，同一列表同时出现“地影内”与“可见 · 星等 19.8”，说明新字段与中文字符串均生效；截图 `docs/smoke/android-x86_64-zh-satellite-visibility.png`。
+- 该功能依赖卫星 TLE 和观测者位置，不进入数值基线；数值基线仍以 `baseline_after_B1.json` 为准。
+
 ---
 
 ## 4. 后续建议（按风险从低到高）
@@ -391,7 +411,7 @@ A6（彗尾光行差）已关闭：移动端 0.13 没有彗尾渲染，无法局
 - 未移植 PC 的 IAU-2000B 章动/Vondrák 岁差；B1 只修正了现有 IAU1980 级数的求和。
 - A6 未做：移动端 0.13 没有彗尾渲染，属于结构性缺口。
 - A4b 未改代码：PC 也只做 per-body 缓存，同一天体并发仍需要额外的线程局部缓存/锁设计。
-- 未改动移动端已有的未提交业务改动（QML、星表、翻译等）。
+- 本次卫星可见性回移只改 `gSatWrapper`、`Satellite` 与 `SatellitePasses.qml` 显示行及对应翻译；其余既有未提交业务改动（星表、其他 QML、`mainRes.qrc` 注册）未触碰。
 
 基线工具与当前基准文件见 `docs/numerical-baseline.md`。
 

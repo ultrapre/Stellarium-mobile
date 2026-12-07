@@ -1074,8 +1074,23 @@ msgstr "升起 %1 · %3 最高 %2° · 落下 %4"
 msgid "%1 · %2 min above %3°"
 msgstr "%1 · 高於 %3° 持續 %2 分鐘"
 
-msgid "Geometric passes above the horizon. Earth's shadow and brightness are not taken into account."
-msgstr "僅計算地平線以上的幾何過境，未考慮地球陰影和亮度。"
+msgid "Visible · mag %1"
+msgstr "可見 · 星等 %1"
+
+msgid "Visible"
+msgstr "可見"
+
+msgid "In Earth's shadow"
+msgstr "地影內"
+
+msgid "Sunlit, but the sky is too bright"
+msgstr "受日照，但天空過亮"
+
+msgid "Below the horizon"
+msgstr "地平線以下"
+
+msgid "Passes above the horizon. Earth's shadow and the observer's daylight are taken into account; magnitudes are approximate."
+msgstr "地平線以上的過境。已考慮地球陰影和觀測地白晝；星等為近似值。"
 
 msgid "Satellites"
 msgstr "人造衛星"
@@ -1931,6 +1946,9 @@ msgstr ""
 
 msgid "Drag sky to move in time"
 msgstr ""
+
+msgid "Geometric passes above the horizon. Earth's shadow and brightness are not taken into account."
+msgstr "僅計算地平線以上的幾何過境，未考慮地球陰影和亮度。"
 
 msgid "Z"
 msgstr "天頂"

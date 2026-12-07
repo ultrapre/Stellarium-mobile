@@ -27,6 +27,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariant>
+#include <QVariantMap>
 
 #include "StelObject.hpp"
 #include "StelTextureTypes.hpp"
@@ -137,6 +138,13 @@ public:
 
 	// calculate faders, new position
 	void update(double deltaTime);
+
+	//! Predict the passes above the given altitude during the next hours.
+	//! @param jdStartUT Julian day (UT) of the beginning of the prediction.
+	//! @param hours length of the prediction window.
+	//! @param minAltitudeDeg minimum geometric altitude of a pass.
+	//! @return one map per pass with rise/set/culmination times and altitude.
+	QList<QVariantMap> getPasses(double jdStartUT, int hours, double minAltitudeDeg);
 
 	double getDoppler(double freq) const;
 	static float showLabels;

@@ -118,6 +118,11 @@ public:
 	float getPhaseAngle();
 
 private:
+	//! @brief Geometric Sun altitude (radians) above the observer horizon at the
+	//! wrapper epoch. Unlike getVisibilityPredict()'s previous core-time Sun
+	//! altitude, this is valid when the epoch is set to a future pass sample.
+	double getObserverSunAltitude();
+
 	// Operation calcObserverECIPosition
 	//! @brief This operation compute the observer ECI coordinates in Geocentric
 	//! Ecuatorial Coordinate System (IJK) for the ai_epoch time.

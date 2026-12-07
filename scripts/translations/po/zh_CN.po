@@ -1074,8 +1074,23 @@ msgstr "升起 %1 · %3 最高 %2° · 落下 %4"
 msgid "%1 · %2 min above %3°"
 msgstr "%1 · 高于 %3° 持续 %2 分钟"
 
-msgid "Geometric passes above the horizon. Earth's shadow and brightness are not taken into account."
-msgstr "仅计算地平线以上的几何过境，未考虑地球阴影和亮度。"
+msgid "Visible · mag %1"
+msgstr "可见 · 星等 %1"
+
+msgid "Visible"
+msgstr "可见"
+
+msgid "In Earth's shadow"
+msgstr "地影内"
+
+msgid "Sunlit, but the sky is too bright"
+msgstr "受日照，但天空过亮"
+
+msgid "Below the horizon"
+msgstr "地平线以下"
+
+msgid "Passes above the horizon. Earth's shadow and the observer's daylight are taken into account; magnitudes are approximate."
+msgstr "地平线以上的过境。已考虑地球阴影和观测地白昼；星等为近似值。"
 
 msgid "Satellites"
 msgstr "人造卫星"
@@ -1931,6 +1946,9 @@ msgstr "GPS……"
 
 msgid "Drag sky to move in time"
 msgstr "拖动天空以调整时间"
+
+msgid "Geometric passes above the horizon. Earth's shadow and brightness are not taken into account."
+msgstr "仅计算地平线以上的几何过境，未考虑地球阴影和亮度。"
 
 msgid "K"
 msgstr "开尔文"

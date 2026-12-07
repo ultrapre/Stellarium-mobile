@@ -27,6 +27,10 @@
 #include "VecMath.hpp"
 #include "StelUtils.hpp"
 #include "StelTranslator.hpp"
+#include "StelLocaleMgr.hpp"
+
+#include <QVariantMap>
+#include <algorithm>
 
 #include <QTextStream>
 #include <QRegExp>
@@ -451,6 +455,158 @@ void Satellite::update(double)
 		// Compute orbit points to draw orbit line.
 		if (orbitDisplayed) computeOrbitPoints();
 	}
+}
+
+namespace
+{
+double interpolateCrossing(double jd1, double alt1, double jd2, double alt2, double target)
+{
+	const double delta = alt2 - alt1;
+	if (qAbs(delta) < 1e-9)
+		return jd2;
+	const double fraction = qBound(0.0, (target - alt1) / delta, 1.0);
+	return jd1 + fraction * (jd2 - jd1);
+}
+}
+
+QList<QVariantMap> Satellite::getPasses(double jdStartUT, int hours, double minAltitudeDeg)
+{
+	QList<QVariantMap> passes;
+	if (pSatWrapper == Q_NULLPTR || !orbitValid || hours <= 0)
+		return passes;
+
+	StelCore* core = StelApp::getInstance().getCore();
+	const StelLocaleMgr& localeMgr = StelApp::getInstance().getLocaleMgr();
+	const double endJd = jdStartUT + hours / 24.0;
+	const double scanStep = 10.0 / 1440.0; // 10 minutes
+
+	auto altitudeAt = [this](double jd) {
+		pSatWrapper->setEpoch(jd);
+		const Vec3f horizontal = pSatWrapper->getAltAz();
+		const double length = horizontal.length();
+		if (length <= 0.0)
+			return -90.0;
+		return std::asin(qBound(-1.0, static_cast<double>(horizontal[2] / length), 1.0))
+			* 180.0 / M_PI;
+	};
+
+	auto appendPass = [&](double riseJd, double setJd, double maxAlt, double maxJd) {
+		QVariantMap pass;
+		pass["id"] = id;
+		pass["name"] = name;
+		pass["riseJd"] = riseJd;
+		pass["setJd"] = setJd;
+		pass["riseTime"] = localeMgr.getPrintableTimeLocal(riseJd);
+		pass["setTime"] = localeMgr.getPrintableTimeLocal(setJd);
+		pass["maxJd"] = maxJd;
+		pass["maxTime"] = localeMgr.getPrintableTimeLocal(maxJd);
+		pass["maxAlt"] = maxAlt;
+		pass["durationMin"] = (setJd - riseJd) * 1440.0;
+		pass["startInHours"] = (riseJd - jdStartUT) * 24.0;
+		passes.append(pass);
+	};
+
+	bool inPass = false;
+	bool havePrevious = false;
+	double previousJd = 0.0;
+	double previousAlt = 0.0;
+	double riseJd = 0.0;
+	double setJd = 0.0;
+	double maxAlt = -90.0;
+	double maxJd = 0.0;
+
+	for (double jd = jdStartUT; jd <= endJd + 1e-9; jd += scanStep)
+	{
+		const double alt = altitudeAt(jd);
+		if (!inPass)
+		{
+			if (alt >= minAltitudeDeg)
+			{
+				inPass = true;
+				riseJd = havePrevious
+					? interpolateCrossing(previousJd, previousAlt, jd, alt, minAltitudeDeg)
+					: jd;
+				maxAlt = alt;
+				maxJd = jd;
+			}
+		}
+		else
+		{
+			if (alt > maxAlt)
+			{
+				maxAlt = alt;
+				maxJd = jd;
+			}
+			if (alt < minAltitudeDeg)
+			{
+				setJd = interpolateCrossing(previousJd, previousAlt, jd, alt, minAltitudeDeg);
+				appendPass(riseJd, setJd, maxAlt, maxJd);
+				inPass = false;
+			}
+		}
+		previousJd = jd;
+		previousAlt = alt;
+		havePrevious = true;
+	}
+
+	if (inPass)
+		appendPass(riseJd, endJd, maxAlt, maxJd);
+
+	// Refine the culmination altitude and time with a 1 minute scan around the
+	// best sample of each pass.
+	for (QVariantMap& pass : passes)
+	{
+		const double centerJd = pass.value("maxJd").toDouble();
+		double bestAlt = pass.value("maxAlt").toDouble();
+		double bestJd = centerJd;
+		for (int offset = -10; offset <= 10; ++offset)
+		{
+			const double jd = centerJd + (offset / 1440.0);
+			if (jd < jdStartUT || jd > endJd)
+				continue;
+			const double alt = altitudeAt(jd);
+			if (alt > bestAlt)
+			{
+				bestAlt = alt;
+				bestJd = jd;
+			}
+		}
+		pass["maxAlt"] = bestAlt;
+		pass["maxJd"] = bestJd;
+		pass["maxTime"] = localeMgr.getPrintableTimeLocal(bestJd);
+
+		// Visibility and brightness at the culmination of the pass. The wrapper
+		// epoch is set to the pass time so the observer's daylight and the
+		// Earth-shadow test are evaluated for the predicted moment.
+		pSatWrapper->setEpoch(bestJd);
+		const int passVisibility = pSatWrapper->getVisibilityPredict();
+		double slantRange = 0.0;
+		double slantRangeRate = 0.0;
+		pSatWrapper->getSlantRange(slantRange, slantRangeRate);
+		double passMagnitude = -99.0;
+		if (passVisibility == VISIBLE && stdMag != 99.f && slantRange > 0.0)
+		{
+			double fracil = (1.0 + std::cos(pSatWrapper->getPhaseAngle())) / 2.0;
+			if (fracil < 0.000001)
+				fracil = 0.000001;
+			passMagnitude = static_cast<double>(stdMag) - 15.75 +
+				2.5 * std::log10(slantRange * slantRange / fracil);
+		}
+		pass["visibility"] = passVisibility;
+		pass["visible"] = (passVisibility == VISIBLE);
+		pass["magnitude"] = passMagnitude;
+	}
+
+	// Restore the epoch used for drawing.
+	const double jdNowTT = core->getJDay();
+	const double jdNowUT = jdNowTT - core->getDeltaT(jdNowTT) / 86400.0;
+	pSatWrapper->setEpoch(jdNowUT);
+	epochTime = jdNowUT;
+
+	std::sort(passes.begin(), passes.end(), [](const QVariantMap& left, const QVariantMap& right) {
+		return left.value("riseJd").toDouble() < right.value("riseJd").toDouble();
+	});
+	return passes;
 }
 
 double Satellite::getDoppler(double freq) const

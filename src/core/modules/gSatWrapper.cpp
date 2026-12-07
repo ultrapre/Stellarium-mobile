@@ -228,7 +228,26 @@ Vec3f gSatWrapper::getSunECIPos()
 	return sunECIPos;
 }
 
-// Operation getVisibilityPredict
+// Operation getObserverSunAltitude
+// @brief Geometric Sun altitude above the observer horizon at the wrapper epoch.
+double gSatWrapper::getObserverSunAltitude()
+{
+	Vec3f observerECIPos;
+	Vec3f observerECIVel;
+	calcObserverECIPosition(observerECIPos, observerECIVel);
+
+	// getSunECIPos() is referenced to the observer, so its direction dotted with
+	// the observer's geocentric zenith direction gives the geometric altitude.
+	const Vec3f sunFromObserver = getSunECIPos();
+	const double denominator = static_cast<double>(sunFromObserver.length()) *
+		static_cast<double>(observerECIPos.length());
+	if (denominator <= 0.0)
+		return 0.0;
+
+	const double sinAltitude = static_cast<double>(sunFromObserver.dot(observerECIPos)) / denominator;
+	return std::asin(qBound(-1.0, sinAltitude, 1.0));
+}
+
 // @brief This operation predicts the satellite visibility contidions.
 int gSatWrapper::getVisibilityPredict()
 {
@@ -239,17 +258,14 @@ int gSatWrapper::getVisibilityPredict()
 	if (satAltAzPos[2] > 0)
 	{
 		const Vec3f satECIPos = getTEMEPos();
-		SolarSystem *solsystem = (SolarSystem*)StelApp::getInstance().getModuleMgr().getModule("SolarSystem");		
-		Vec3d sunAltAzPos        = solsystem->getSun()->getAltAzPosGeometric(StelApp::getInstance().getCore());
 
-		const Vec3f sunECIPos = getSunECIPos();
-
-		if (sunAltAzPos[2] > 0.0)
+		if (getObserverSunAltitude() > 0.0)
 		{
 			visibility = RADAR_SUN;
 		}
 		else
 		{
+			const Vec3f sunECIPos = getSunECIPos();
 			sunSatAngle = sunECIPos.angle(satECIPos);
 			Dist = satECIPos.length()*std::cos(sunSatAngle - (M_PI/2));
 
