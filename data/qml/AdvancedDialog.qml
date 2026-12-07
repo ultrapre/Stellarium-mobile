@@ -55,6 +55,10 @@ StelDialog {
             page: "Observation.qml"
         }
         ListElement {
+            title: qsTr("Almanac")
+            page: "Almanac.qml"
+        }
+        ListElement {
             title: qsTr("Advanced Setting")
             page: "AdvancedSetting.qml"
         }

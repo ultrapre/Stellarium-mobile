@@ -46,6 +46,7 @@
 #include <QGuiApplication>
 #include <QTimer>
 #include <QSettings>
+#include <QVector>
 #include <QFileInfo>
 #include <QDir>
 
@@ -794,6 +795,240 @@ void StelQuickStelItem::setLinesThickness(int value)
 	StelApp::getInstance().getSettings()->setValue("viewing/constellation_line_thickness", value);
 	emit LinesThicknessChanged();
 }
+
+QVariantMap StelQuickStelItem::getAlmanac() const
+{
+	QVariantMap result;
+	StelCore* core = StelApp::getInstance().getCore();
+	SolarSystem* solarSystem = GETSTELMODULE(SolarSystem);
+	if (core == Q_NULLPTR || solarSystem == Q_NULLPTR)
+		return result;
+
+	PlanetP sun = solarSystem->getSun();
+	PlanetP moon = solarSystem->getMoon();
+	PlanetP earth = solarSystem->getEarth();
+	if (sun.isNull() || earth.isNull())
+		return result;
+
+	StelLocaleMgr& localeMgr = StelApp::getInstance().getLocaleMgr();
+	const double jdTT = core->getJDay();
+	const double jdUT = jdTT - core->computeDeltaT(jdTT) / 86400.0;
+	const StelLocation& location = core->getCurrentLocation();
+	const double latRad = location.latitude * M_PI / 180.0;
+	const double sinLat = std::sin(latRad);
+	const double cosLat = std::cos(latRad);
+
+	// Local midnight of the current date. The shift uses the same convention
+	// as the time labels shown everywhere else in the application.
+	const double shiftDays = StelUtils::getGMTShiftFromQT(jdUT) / 24.0;
+	const double localJd = jdUT + shiftDays;
+	const double jd0 = std::floor(localJd + 0.5) - 0.5 - shiftDays;
+
+	result["date"] = localeMgr.getPrintableDateLocal(jdUT);
+	result["location"] = location.name;
+	result["equationOfTime"] = getEquationOfTimeText();
+
+	const Vec3d observerPos = core->getObserverHeliocentricEclipticPos();
+	const int steps = 96; // 15-minute samples over the local day
+	QVector<double> sunAlt(steps + 1);
+	QVector<double> sunAz(steps + 1);
+	QVector<double> moonAlt(steps + 1);
+	QVector<double> moonAz(steps + 1);
+
+	auto sampleBody = [&](const PlanetP& planet, double lstDeg, double* altDeg, double* azDeg) {
+		Vec3d equ = planet->getEquinoxEquatorialPos(core);
+		equ.normalize();
+		const double dec = std::asin(qBound(-1.0, equ[2], 1.0));
+		double raHours = std::atan2(equ[1], equ[0]) * 12.0 / M_PI;
+		if (raHours < 0.0)
+			raHours += 24.0;
+		const double hourAngle = (lstDeg - raHours * 15.0) * M_PI / 180.0;
+		const double sinAlt = sinLat * std::sin(dec)
+			+ cosLat * std::cos(dec) * std::cos(hourAngle);
+		*altDeg = std::asin(qBound(-1.0, sinAlt, 1.0)) * 180.0 / M_PI;
+		double az = std::atan2(-std::cos(dec) * std::sin(hourAngle),
+			std::sin(dec) * cosLat - std::cos(dec) * sinLat * std::cos(hourAngle));
+		az *= 180.0 / M_PI;
+		if (az < 0.0)
+			az += 360.0;
+		*azDeg = az;
+	};
+
+	for (int i = 0; i <= steps; ++i)
+	{
+		const double sampleJdUT = jd0 + (24.0 * i / steps) / 24.0;
+		const double sampleJdTT = sampleJdUT + core->computeDeltaT(sampleJdUT) / 86400.0;
+		solarSystem->computePositions(sampleJdTT, observerPos);
+		double lstDeg = earth->getSiderealTime(sampleJdUT, sampleJdTT) + location.longitude;
+		lstDeg = std::fmod(lstDeg, 360.0);
+		if (lstDeg < 0.0)
+			lstDeg += 360.0;
+		sampleBody(sun, lstDeg, &sunAlt[i], &sunAz[i]);
+		if (!moon.isNull())
+			sampleBody(moon, lstDeg, &moonAlt[i], &moonAz[i]);
+	}
+	// Restore the positions of the current date.
+	solarSystem->computePositions(jdTT, observerPos);
+
+	auto timeLabel = [&](double hoursFromMidnight) {
+		return localeMgr.getPrintableTimeLocal(jd0 + hoursFromMidnight / 24.0);
+	};
+	auto sampleHours = [&](int index) { return 24.0 * index / steps; };
+	const QString dash(QChar(0x2014));
+
+	struct Rts
+	{
+		bool hasRise = false;
+		bool hasSet = false;
+		double rise = 0.0;
+		double set = 0.0;
+		double transit = 0.0;
+		double maxAltitude = -90.0;
+		double transitAzimuth = 0.0;
+	};
+
+	auto findRts = [&](const QVector<double>& alt, const QVector<double>& az, double threshold) {
+		Rts rts;
+		int argmax = 0;
+		for (int i = 0; i <= steps; ++i)
+		{
+			if (alt[i] > alt[argmax])
+				argmax = i;
+			if (alt[i] > rts.maxAltitude)
+				rts.maxAltitude = alt[i];
+		}
+		rts.transit = sampleHours(argmax);
+		rts.transitAzimuth = az[argmax];
+		if (argmax > 0 && argmax < steps)
+		{
+			const double y0 = alt[argmax - 1];
+			const double y1 = alt[argmax];
+			const double y2 = alt[argmax + 1];
+			const double denom = y0 - 2.0 * y1 + y2;
+			if (std::abs(denom) > 1e-9)
+				rts.transit += (0.5 * 24.0 / steps) * (y0 - y2) / denom;
+		}
+		for (int i = 0; i < steps; ++i)
+		{
+			const double a0 = alt[i] - threshold;
+			const double a1 = alt[i + 1] - threshold;
+			const double frac = (a1 != a0) ? -a0 / (a1 - a0) : 0.0;
+			if (a0 < 0.0 && a1 >= 0.0 && !rts.hasRise)
+			{
+				rts.rise = sampleHours(i) + frac * 24.0 / steps;
+				rts.hasRise = true;
+			}
+			else if (a0 >= 0.0 && a1 < 0.0 && !rts.hasSet)
+			{
+				rts.set = sampleHours(i) + frac * 24.0 / steps;
+				rts.hasSet = true;
+			}
+		}
+		return rts;
+	};
+
+	const Rts sunRts = findRts(sunAlt, sunAz, -0.8333);
+	const Rts moonRts = findRts(moonAlt, moonAz, 0.3);
+
+	auto rtsMap = [&](const Rts& rts) {
+		QVariantMap map;
+		map["rise"] = rts.hasRise ? timeLabel(rts.rise) : dash;
+		map["set"] = rts.hasSet ? timeLabel(rts.set) : dash;
+		map["transit"] = timeLabel(rts.transit);
+		map["riseHours"] = rts.hasRise ? rts.rise : -1.0;
+		map["setHours"] = rts.hasSet ? rts.set : -1.0;
+		map["transitHours"] = rts.transit;
+		map["maxAltitude"] = rts.maxAltitude;
+		map["transitAzimuth"] = rts.transitAzimuth;
+		map["circumpolar"] = !rts.hasRise && !rts.hasSet && rts.maxAltitude > 0.0;
+		map["neverRises"] = !rts.hasRise && !rts.hasSet && rts.maxAltitude <= 0.0;
+		return map;
+	};
+
+	result["sun"] = rtsMap(sunRts);
+	result["moon"] = rtsMap(moonRts);
+
+	// First rising/descending crossing of the Sun at the twilight limits.
+	auto twilightCrossings = [&](double threshold, double* dawn, double* dusk) {
+		*dawn = -1.0;
+		*dusk = -1.0;
+		for (int i = 0; i < steps; ++i)
+		{
+			const double a0 = sunAlt[i] - threshold;
+			const double a1 = sunAlt[i + 1] - threshold;
+			if (a0 < 0.0 && a1 >= 0.0 && *dawn < 0.0)
+				*dawn = sampleHours(i) + (-a0 / (a1 - a0)) * 24.0 / steps;
+			else if (a0 >= 0.0 && a1 < 0.0 && *dusk < 0.0)
+				*dusk = sampleHours(i) + (-a0 / (a1 - a0)) * 24.0 / steps;
+		}
+	};
+
+	QVariantMap twilight;
+	double dawn = -1.0;
+	double dusk = -1.0;
+	double civilDawn = -1.0;
+	double civilDusk = -1.0;
+	double nauticalDawn = -1.0;
+	double nauticalDusk = -1.0;
+	double astronomicalDawn = -1.0;
+	double astronomicalDusk = -1.0;
+	twilightCrossings(-6.0, &dawn, &dusk);
+	civilDawn = dawn;
+	civilDusk = dusk;
+	twilight["civilDawn"] = civilDawn >= 0.0 ? timeLabel(civilDawn) : dash;
+	twilight["civilDusk"] = civilDusk >= 0.0 ? timeLabel(civilDusk) : dash;
+	twilightCrossings(-12.0, &dawn, &dusk);
+	nauticalDawn = dawn;
+	nauticalDusk = dusk;
+	twilight["nauticalDawn"] = nauticalDawn >= 0.0 ? timeLabel(nauticalDawn) : dash;
+	twilight["nauticalDusk"] = nauticalDusk >= 0.0 ? timeLabel(nauticalDusk) : dash;
+	twilightCrossings(-18.0, &dawn, &dusk);
+	astronomicalDawn = dawn;
+	astronomicalDusk = dusk;
+	twilight["astronomicalDawn"] = astronomicalDawn >= 0.0 ? timeLabel(astronomicalDawn) : dash;
+	twilight["astronomicalDusk"] = astronomicalDusk >= 0.0 ? timeLabel(astronomicalDusk) : dash;
+	result["twilight"] = twilight;
+
+	double dayLength = 0.0;
+	if (sunRts.hasRise && sunRts.hasSet)
+	{
+		dayLength = sunRts.set - sunRts.rise;
+		if (dayLength < 0.0)
+			dayLength += 24.0;
+	}
+	else if (sunRts.maxAltitude > 0.0)
+		dayLength = 24.0;
+	result["dayLengthHours"] = dayLength;
+
+	double nightLength = 24.0;
+	if (astronomicalDawn >= 0.0 && astronomicalDusk >= 0.0)
+	{
+		nightLength = astronomicalDusk - astronomicalDawn;
+		if (nightLength < 0.0)
+			nightLength += 24.0;
+	}
+	else if (sunRts.maxAltitude <= 0.0)
+		nightLength = 24.0;
+	result["nightLengthHours"] = nightLength;
+
+	if (!moon.isNull())
+	{
+		double moonLon = 0.0;
+		double moonLat = 0.0;
+		double sunLon = 0.0;
+		double sunLat = 0.0;
+		StelUtils::rectToSphe(&moonLon, &moonLat, moon->getEclipticPos());
+		StelUtils::rectToSphe(&sunLon, &sunLat, sun->getEclipticPos());
+		double elongation = std::fmod(moonLon - sunLon, 2.0 * M_PI);
+		if (elongation < 0.0)
+			elongation += 2.0 * M_PI;
+		result["moonIllumination"] = static_cast<double>(moon->getPhase(observerPos));
+		result["moonWaxing"] = elongation < M_PI;
+	}
+
+	return result;
+}
+
 
 void StelQuickStelItem::resetSettings()
 {

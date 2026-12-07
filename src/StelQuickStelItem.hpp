@@ -19,6 +19,7 @@
 
 #include "config.h"
 #include <QDateTime>
+#include <QVariantMap>
 #include <QQuickFramebufferObject>
 
 // Special object that is just there so we can invoke some methods in the main thread.
@@ -141,6 +142,10 @@ public:
 	void setMilkyWayBrightness(int value);
 	int getLinesThickness() const;
 	void setLinesThickness(int value);
+	// Daily almanac for the current location: sun/moon rise, transit and set,
+	// twilight times, day/night length and the moon phase.
+	Q_INVOKABLE QVariantMap getAlmanac() const;
+
 	Q_INVOKABLE void resetSettings();
 
 protected:

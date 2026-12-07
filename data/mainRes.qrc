@@ -83,6 +83,7 @@
         <file>qml/ViewSky.qml</file>
         <file>qml/Comets.qml</file>
         <file>qml/Observation.qml</file>
+        <file>qml/Almanac.qml</file>
         <file>qml/AdvancedSetting.qml</file>
     </qresource>
 </RCC>
