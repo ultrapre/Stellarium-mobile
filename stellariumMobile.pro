@@ -243,7 +243,7 @@ HEADERS += \
 	src/core/planetsephems/elliptic_to_rectangular.h \
 	src/core/planetsephems/elp82b.h \
 	src/core/planetsephems/gust86.h \
-	src/core/planetsephems/l1.h \
+	src/core/planetsephems/l12.h \
 	src/core/planetsephems/marssat.h \
 	src/core/planetsephems/pluto.h \
 	src/core/planetsephems/sideral_time.h \
@@ -347,7 +347,7 @@ SOURCES += \
 	src/core/planetsephems/elliptic_to_rectangular.c \
 	src/core/planetsephems/elp82b.c \
 	src/core/planetsephems/gust86.c \
-	src/core/planetsephems/l1.c \
+	src/core/planetsephems/l12.c \
 	src/core/planetsephems/marssat.c \
 	src/core/planetsephems/pluto.c \
 	src/core/planetsephems/sideral_time.c \

@@ -80,6 +80,7 @@ Planet::Planet(const QString& englishName,
 	closeOrbit = acloseOrbit;
 
 	eclipticPos=Vec3d(0.,0.,0.);
+	eclipticVelocity=Vec3d(0.,0.,0.);
 	rotLocalToParent = Mat4d::identity();
 	texMap = StelApp::getInstance().getTextureManager().createTextureThread(StelFileMgr::getInstallationDir()+"/textures/"+texMapName, StelTexture::StelTextureParams(true, GL_LINEAR, GL_REPEAT));
 
@@ -295,7 +296,7 @@ void Planet::computePositionWithoutOrbits(const double date)
 {
 	if (fabs(lastJD-date)>deltaJD)
 	{
-		coordFunc(date, eclipticPos, userDataPtr);
+		coordFunc(date, &eclipticPos[0], &eclipticVelocity[0], userDataPtr);
 		lastJD = date;
 	}
 }
@@ -333,13 +334,14 @@ void Planet::computePosition(const double date)
 
 					// date increments between points will not be completely constant though
 					computeTransMatrix(calc_date);
+					Vec3d calcVel;
 					if (osculatingFunc)
 					{
-						(*osculatingFunc)(date,calc_date,eclipticPos);
+						(*osculatingFunc)(date,calc_date,&eclipticPos[0],&calcVel[0]);
 					}
 					else
 					{
-						coordFunc(calc_date, eclipticPos, userDataPtr);
+						coordFunc(calc_date, &eclipticPos[0], &calcVel[0], userDataPtr);
 					}
 					orbitP[d] = eclipticPos;
 					orbit[d] = getHeliocentricEclipticPos();
@@ -364,12 +366,13 @@ void Planet::computePosition(const double date)
 					calc_date = new_date + (d-ORBIT_SEGMENTS/2)*deltaOrbitJD;
 
 					computeTransMatrix(calc_date);
+					Vec3d calcVel;
 					if (osculatingFunc) {
-						(*osculatingFunc)(date,calc_date,eclipticPos);
+						(*osculatingFunc)(date,calc_date,&eclipticPos[0],&calcVel[0]);
 					}
 					else
 					{
-						coordFunc(calc_date, eclipticPos, userDataPtr);
+						coordFunc(calc_date, &eclipticPos[0], &calcVel[0], userDataPtr);
 					}
 					orbitP[d] = eclipticPos;
 					orbit[d] = getHeliocentricEclipticPos();
@@ -392,13 +395,14 @@ void Planet::computePosition(const double date)
 			{
 				calc_date = date + (d-ORBIT_SEGMENTS/2)*deltaOrbitJD;
 				computeTransMatrix(calc_date);
+				Vec3d calcVel;
 				if (osculatingFunc)
 				{
-					(*osculatingFunc)(date,calc_date,eclipticPos);
+					(*osculatingFunc)(date,calc_date,&eclipticPos[0],&calcVel[0]);
 				}
 				else
 				{
-					coordFunc(calc_date, eclipticPos, userDataPtr);
+					coordFunc(calc_date, &eclipticPos[0], &calcVel[0], userDataPtr);
 				}
 				orbitP[d] = eclipticPos;
 				orbit[d] = getHeliocentricEclipticPos();
@@ -410,7 +414,7 @@ void Planet::computePosition(const double date)
 
 
 		// calculate actual Planet position
-		coordFunc(date, eclipticPos, userDataPtr);
+		coordFunc(date, &eclipticPos[0], &eclipticVelocity[0], userDataPtr);
 
 		lastJD = date;
 
@@ -418,7 +422,7 @@ void Planet::computePosition(const double date)
 	else if (fabs(lastJD-date)>deltaJD)
 	{
 		// calculate actual Planet position
-		coordFunc(date, eclipticPos, userDataPtr);
+		coordFunc(date, &eclipticPos[0], &eclipticVelocity[0], userDataPtr);
 		// XXX: do we need to do that even when the orbit is not visible?
 		for( int d=0; d<ORBIT_SEGMENTS; d++ )
 			orbit[d]=getHeliocentricPos(orbitP[d]);
@@ -551,6 +555,40 @@ Vec3d Planet::getHeliocentricEclipticPos() const
 		}
 	}
 	return pos;
+}
+
+//! Compute position and velocity in the parent Planet coordinate system for a given JDE.
+void Planet::computePosition(const double dateJDE, Vec3d &eclPosition, Vec3d &eclVelocity) const
+{
+	// The Sun is the origin of the heliocentric frame.
+	if (parent.isNull())
+	{
+		eclPosition.set(0., 0., 0.);
+		eclVelocity.set(0., 0., 0.);
+	}
+	else
+	{
+		coordFunc(dateJDE, &eclPosition[0], &eclVelocity[0], userDataPtr);
+	}
+}
+
+//! Get heliocentric ecliptic velocity in AU/d.
+Vec3d Planet::getHeliocentricEclipticVelocity() const
+{
+	if (parent.isNull()) // the Sun
+		return Vec3d(0., 0., 0.);
+
+	Vec3d vel = eclipticVelocity;
+	const Planet* pp = parent.data();
+	if (pp)
+	{
+		while (pp->parent.data())
+		{
+			vel += pp->eclipticVelocity;
+			pp = pp->parent.data();
+		}
+	}
+	return vel;
 }
 
 // Return heliocentric coordinate of p

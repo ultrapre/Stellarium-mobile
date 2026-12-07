@@ -212,13 +212,28 @@ void SolarSystem::drawPointer(const StelCore* core)
 	}
 }
 
-void ellipticalOrbitPosFunc(double jd,double xyz[3], void* userDataPtr)
+static void orbitVelocityFromPosition(const double jd, double xyz[3], double xyzdot[3], const double p2[3])
 {
-	static_cast<EllipticalOrbit*>(userDataPtr)->positionAtTimevInVSOP87Coordinates(jd, xyz);
+	const double factor=86400.; // 1 second later, AU/s -> AU/d
+	xyzdot[0]=(p2[0]-xyz[0])*factor;
+	xyzdot[1]=(p2[1]-xyz[1])*factor;
+	xyzdot[2]=(p2[2]-xyz[2])*factor;
 }
-void cometOrbitPosFunc(double jd,double xyz[3], void* userDataPtr)
+void ellipticalOrbitPosFunc(double jd,double xyz[3], double xyzdot[3], void* userDataPtr)
 {
-	static_cast<CometOrbit*>(userDataPtr)->positionAtTimevInVSOP87Coordinates(jd, xyz);
+	EllipticalOrbit* orb=static_cast<EllipticalOrbit*>(userDataPtr);
+	orb->positionAtTimevInVSOP87Coordinates(jd, xyz);
+	double p2[3];
+	orb->positionAtTimevInVSOP87Coordinates(jd+1.0/86400.0, p2);
+	orbitVelocityFromPosition(jd, xyz, xyzdot, p2);
+}
+void cometOrbitPosFunc(double jd,double xyz[3], double xyzdot[3], void* userDataPtr)
+{
+	CometOrbit* orb=static_cast<CometOrbit*>(userDataPtr);
+	orb->positionAtTimevInVSOP87Coordinates(jd, xyz);
+	double p2[3];
+	orb->positionAtTimevInVSOP87Coordinates(jd+1.0/86400.0, p2);
+	orbitVelocityFromPosition(jd, xyz, xyzdot, p2);
 }
 
 // Init and load the solar system data

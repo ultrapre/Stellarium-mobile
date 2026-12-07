@@ -30,10 +30,11 @@
 #include "StelProjectorType.hpp"
 
 // The callback type for the external position computation function
+// arguments are JDE, position[3], velocity[3].
 // The last variable is the userData pointer.
-typedef void (*posFuncType)(double, double*, void*);
+typedef void (*posFuncType)(double, double*, double*, void*);
 
-typedef void (OsculatingFunctType)(double jd0,double jd,double xyz[3]);
+typedef void (OsculatingFunctType)(double jd0,double jd,double xyz[3], double xyzdot[3]);
 
 // epoch J2000: 12 UT on 1 Jan 2000
 #define J2000 2451545.0
@@ -162,6 +163,8 @@ public:
 	// Compute the position in the parent Planet coordinate system
 	void computePositionWithoutOrbits(const double date);
 	void computePosition(const double date);
+	//! Compute position and velocity in the parent Planet coordinate system for a given JDE.
+	void computePosition(const double dateJDE, Vec3d &eclPosition, Vec3d &eclVelocity) const;
 
 	// Compute the transformation matrix from the local Planet coordinate to the parent Planet coordinate
 	void computeTransMatrix(double date);
@@ -187,6 +190,10 @@ public:
 
 	// Return the heliocentric ecliptical position
 	Vec3d getHeliocentricEclipticPos() const;
+	//! Get speed in AU/d in the rectangular ecliptic coordinate system around the parent body.
+	Vec3d getEclipticVelocity() const {return eclipticVelocity;}
+	//! Get heliocentric ecliptic velocity in AU/d.
+	Vec3d getHeliocentricEclipticVelocity() const;
 
 	// Return the heliocentric transformation for local coordinate
 	Vec3d getHeliocentricPos(Vec3d) const;
@@ -264,6 +271,7 @@ protected:
 	double oneMinusOblateness;       // (polar radius)/(equatorial radius)
 	Vec3d eclipticPos;               // Position in AU in the rectangular ecliptic coordinate system
 					 // centered on the parent Planet
+	Vec3d eclipticVelocity;          // Speed in AU/d in the rectangular ecliptic coordinate system around the parent body.
 	Vec3d screenPos;                 // Used to store temporarily the 2D position on screen
 	Vec3d previousScreenPos;         // The position of this planet in the previous frame.
 	Vec3f color;

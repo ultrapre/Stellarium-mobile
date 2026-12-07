@@ -14,7 +14,7 @@ I (Johannes Gajdosik) have just taken Valery Laineys Fortran code,
 MarsSatV1-0.f, which he kindly supplied, and rearranged it into
 this piece of software.
 
-I can neigther allow nor forbid the usage of Valery Laineys
+I can neither allow nor forbid the usage of Valery Laineys
 Ephemerides of the Martian satellites.
 The copyright notice below covers not the work of Valery Lainey
 but just my work, that is the compilation of Valery Laineys
@@ -342,7 +342,7 @@ static
 void CalcMarsSatElem(double t,int body,double elem[6]) {
   int j;
   const struct MarsSatBody *bp = mars_sat_bodies + body;
-  memcpy(elem,bp->constants,6*sizeof(double));
+  memcpy(elem, bp->constants, 6*sizeof(double));
   for (j=0;j<2;j++) {
     const struct MarsSatTerm *const begin = bp->lists[j].terms;
     const struct MarsSatTerm *p = begin + bp->lists[j].size;
@@ -379,15 +379,15 @@ static const double J2000_to_VSOP87[9] = {
    4.403598133110236e-07, 9.174821370868568e-01, 3.977769829016507e-01,
   -1.909192461077750e-07,-3.977769829016049e-01, 9.174821370869625e-01};
 
-static const double ome0 = 47.68143;
-static const double inc0 = 37.1135;
-static const double dome = -0.1061;
-static const double dinc =  0.0609;
 
 static
-void GenerateMarsSatToVSOP87(double t,double mars_sat_to_vsop87[9]) {
+void GenerateMarsSatToVSOP87(double t,double mat_mars_sat_to_vsop87[9]) {
   t -= 6491.5;
   {
+    static const double ome0 = 47.68143;
+    static const double inc0 = 37.1135;
+    static const double dome = -0.1061;
+    static const double dinc =  0.0609;
     const double ome = (ome0 + dome * t / 36525.) * (M_PI/180.0);
     const double inc = (inc0 + dinc * t / 36525.) * (M_PI/180.0);
     const double co = cos(ome);
@@ -404,12 +404,11 @@ void GenerateMarsSatToVSOP87(double t,double mars_sat_to_vsop87[9]) {
     m[3] = so;  m[4] =  ci*co; m[5] = -si*co;
     m[6] = 0.0; m[7] =  si;    m[8] =  ci;
 #endif
-    MultMat(J2000_to_VSOP87,m,mars_sat_to_vsop87);
+    MultMat(J2000_to_VSOP87,m,mat_mars_sat_to_vsop87);
   }
 }
 
 // Duplicate memory for thread safety
-#define MARS_SAT_COUNT 2
 static double t_0[MARS_SAT_COUNT] = {-1e100, -1e100};
 static double t_1[MARS_SAT_COUNT] = {-1e100, -1e100};
 static double t_2[MARS_SAT_COUNT] = {-1e100, -1e100};
@@ -423,20 +422,23 @@ static double marssat_elem_2[MARS_SAT_COUNT][2*6];
 static double marssat_jd0[MARS_SAT_COUNT] = {-1e100, -1e100};
 static double marssat_elem[MARS_SAT_COUNT][2*6];
 
-static void CalcAllMarsSatElem(double t,double elem[12]) {
+static void CalcAllMarsSatElem(double t,double elem[12], void *user) {
   CalcMarsSatElem(t,0,elem+(0*6));
   CalcMarsSatElem(t,1,elem+(1*6));
 }
 
 static double mars_sat_to_vsop87[MARS_SAT_COUNT][9];
 
-void GetMarsSatCoor(double jd,int body,double *xyz) {
-  GetMarsSatOsculatingCoor(jd,jd,body,xyz);
+void GetMarsSatCoor(double jd,int body,double *xyz, double *xyzdot) {
+	double xyz6[6];
+	GetMarsSatOsculatingCoor(jd,jd,body,xyz6);
+	xyz[0]   =xyz6[0]; xyz[1]   =xyz6[1]; xyz[2]   =xyz6[2];
+	xyzdot[0]=xyz6[3]; xyzdot[1]=xyz6[4]; xyzdot[2]=xyz6[5];
 }
 
 void GetMarsSatOsculatingCoor(const double jd0,const double jd,
                               const int body,double *xyz) {
-  double x[3];
+  double x[6];
   if (jd0 != marssat_jd0[body]) {
     const double t0 = jd0 - 2451545.0 + 6491.5;
     marssat_jd0[body] = jd0;
@@ -444,11 +446,11 @@ void GetMarsSatOsculatingCoor(const double jd0,const double jd,
                              &CalcAllMarsSatElem,DELTA_T,
                              &t_0[body],marssat_elem_0[body],
                              &t_1[body],marssat_elem_1[body],
-                             &t_2[body],marssat_elem_2[body]);
+                             &t_2[body],marssat_elem_2[body],
+                             NULL);
     GenerateMarsSatToVSOP87(t0,mars_sat_to_vsop87[body]);
   }
-  EllipticToRectangularA(mars_sat_bodies[body].mu,marssat_elem[body]+(body*6),
-                         jd-jd0,x);
+  EllipticToRectangularA(mars_sat_bodies[body].mu,marssat_elem[body]+(body*6),jd-jd0,x);
   xyz[0] = mars_sat_to_vsop87[body][0]*x[0]
          + mars_sat_to_vsop87[body][1]*x[1]
          + mars_sat_to_vsop87[body][2]*x[2];
@@ -458,6 +460,16 @@ void GetMarsSatOsculatingCoor(const double jd0,const double jd,
   xyz[2] = mars_sat_to_vsop87[body][6]*x[0]
          + mars_sat_to_vsop87[body][7]*x[1]
          + mars_sat_to_vsop87[body][8]*x[2];
+  // GZ This is a guess, based on the structure of other operations...
+  xyz[3] = mars_sat_to_vsop87[body][0]*x[3]
+	 + mars_sat_to_vsop87[body][1]*x[4]
+	 + mars_sat_to_vsop87[body][2]*x[5];
+  xyz[4] = mars_sat_to_vsop87[body][3]*x[3]
+	 + mars_sat_to_vsop87[body][4]*x[4]
+	 + mars_sat_to_vsop87[body][5]*x[5];
+  xyz[5] = mars_sat_to_vsop87[body][6]*x[3]
+	 + mars_sat_to_vsop87[body][7]*x[4]
+	 + mars_sat_to_vsop87[body][8]*x[5];
 /*
   printf("%d %18.9lf %15.12lf %15.12lf %15.12lf\n",
          body,jd,xyz[0],xyz[1],xyz[2]);

@@ -2,7 +2,7 @@
 Copyright (C) 2003 Fabien Chereau
 
 This program is free software; you can redistribute it and/or modify
-it under the terms of the GNU Library General Public License as published by
+it under the terms of the GNU General Public License as published by
 the Free Software Foundation; either version 2 of the License, or
 (at your option) any later version.
 
@@ -23,51 +23,52 @@ Foundation, Inc., 51 Franklin Street, Suite 500, Boston, MA  02110-1335, USA.
 extern "C" {
 #endif
 
-void get_sun_helio_coordsv(double jd,double xyz[3], void*);
-void get_mercury_helio_coordsv(double jd,double xyz[3], void*);
-void get_venus_helio_coordsv(double jd,double xyz[3], void*);
-void get_earth_helio_coordsv(double jd,double xyz[3], void*);
-void get_mars_helio_coordsv(double jd,double xyz[3], void*);
-void get_jupiter_helio_coordsv(double jd,double xyz[3], void*);
-void get_saturn_helio_coordsv(double jd,double xyz[3], void*);
-void get_uranus_helio_coordsv(double jd,double xyz[3], void*);
-void get_neptune_helio_coordsv(double jd,double xyz[3], void*);
-void get_pluto_helio_coordsv(double jd,double xyz[3], void*);
+// These functions have an unused void pointer to be compatible with posFuncType in SolarSystem and Planet classes.
+void get_sun_helio_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_mercury_helio_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_venus_helio_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_earth_helio_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_mars_helio_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_jupiter_helio_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_saturn_helio_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_uranus_helio_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_neptune_helio_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_pluto_helio_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
 
-void get_mercury_helio_osculating_coords(double jd0,double jd,double xyz[3]);
-void get_venus_helio_osculating_coords(double jd0,double jd,double xyz[3]);
-void get_earth_helio_osculating_coords(double jd0,double jd,double xyz[3]);
-void get_mars_helio_osculating_coords(double jd0,double jd,double xyz[3]);
-void get_jupiter_helio_osculating_coords(double jd0,double jd,double xyz[3]);
-void get_saturn_helio_osculating_coords(double jd0,double jd,double xyz[3]);
-void get_uranus_helio_osculating_coords(double jd0,double jd,double xyz[3]);
-void get_neptune_helio_osculating_coords(double jd0,double jd,double xyz[3]);
-void get_pluto_helio_osculating_coords(double jd0,double jd,double xyz[3]);
+void get_mercury_helio_osculating_coords(double jd0,double jd,double xyz[3], double xyzdot[3]);
+void get_venus_helio_osculating_coords(double jd0,double jd,double xyz[3], double xyzdot[3]);
+void get_earth_helio_osculating_coords(double jd0,double jd,double xyz[3], double xyzdot[3]);
+void get_mars_helio_osculating_coords(double jd0,double jd,double xyz[3], double xyzdot[3]);
+void get_jupiter_helio_osculating_coords(double jd0,double jd,double xyz[3], double xyzdot[3]);
+void get_saturn_helio_osculating_coords(double jd0,double jd,double xyz[3], double xyzdot[3]);
+void get_uranus_helio_osculating_coords(double jd0,double jd,double xyz[3], double xyzdot[3]);
+void get_neptune_helio_osculating_coords(double jd0,double jd,double xyz[3], double xyzdot[3]);
+void get_pluto_helio_osculating_coords(double jd0,double jd,double xyz[3], double xyzdot[3]);
 
-void get_lunar_parent_coordsv(double jd,double xyz[3], void*);
+void get_lunar_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
 
-void get_phobos_parent_coordsv(double jd,double xyz[3], void*);
-void get_deimos_parent_coordsv(double jd,double xyz[3], void*);
+void get_phobos_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_deimos_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
 
-void get_io_parent_coordsv(double jd,double xyz[3], void*);
-void get_europa_parent_coordsv(double jd,double xyz[3], void*);
-void get_ganymede_parent_coordsv(double jd,double xyz[3], void*);
-void get_callisto_parent_coordsv(double jd,double xyz[3], void*);
+void get_io_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_europa_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_ganymede_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_callisto_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
 
-void get_mimas_parent_coordsv(double jd,double xyz[3], void*);
-void get_enceladus_parent_coordsv(double jd,double xyz[3], void*);
-void get_tethys_parent_coordsv(double jd,double xyz[3], void*);
-void get_dione_parent_coordsv(double jd,double xyz[3], void*);
-void get_rhea_parent_coordsv(double jd,double xyz[3], void*);
-void get_titan_parent_coordsv(double jd,double xyz[3], void*);
-void get_hyperion_parent_coordsv(double jd,double xyz[3], void*);
-void get_iapetus_parent_coordsv(double jd,double xyz[3], void*);
+void get_mimas_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_enceladus_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_tethys_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_dione_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_rhea_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_titan_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_hyperion_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_iapetus_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
 
-void get_miranda_parent_coordsv(double jd,double xyz[3], void*);
-void get_ariel_parent_coordsv(double jd,double xyz[3], void*);
-void get_umbriel_parent_coordsv(double jd,double xyz[3], void*);
-void get_titania_parent_coordsv(double jd,double xyz[3], void*);
-void get_oberon_parent_coordsv(double jd,double xyz[3], void*);
+void get_miranda_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_ariel_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_umbriel_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_titania_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
+void get_oberon_parent_coordsv(double jd,double xyz[3], double xyzdot[3], void*);
 
 #ifdef __cplusplus
 }

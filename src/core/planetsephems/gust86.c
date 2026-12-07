@@ -7,7 +7,7 @@ ftp://ftp.imcce.fr/pub/ephem/satel/gust86
 I (Johannes Gajdosik) have just taken the Fortran code and data
 obtained from above and rearranged it into this piece of software.
 
-I can neigther allow nor forbid the usage of the GUST86 theory.
+I can neither allow nor forbid the usage of the GUST86 theory.
 The copyright notice below covers not the works of LASKAR J. and JACOBSON, R.,
 but just my work, that is the compilation of the GUST86 theory
 into the software supplied in this file.
@@ -92,7 +92,7 @@ const double phi[5] = {5.702313,
                        1.746237,
                        4.206896};
 
-void CalcGust86Elem(double t,double elem[5*6]) {
+void CalcGust86Elem(const double t,double elem[5*6],void *user) {
   double an[5],ae[5],ai[5];
   int i;
   for (i=0;i<5;i++) {
@@ -419,7 +419,7 @@ const double GUST86toJ2000[9] = {
    4.733143558215848563e-03,-9.654836528287313313e-01, 2.604206471702025216e-01
 };
 */
-const double GUST86toVsop87[9] = {
+static const double GUST86toVsop87[9] = {
    9.753206632086812015e-01, 6.194425668001473004e-02, 2.119257251551559653e-01,
   -2.006444610981783542e-01,-1.519328516640849367e-01, 9.678110398294910731e-01,
    9.214881523275189928e-02,-9.864478281437795399e-01,-1.357544776485127136e-01
@@ -438,13 +438,16 @@ static double gust86_elem_2[GUST86_DIM];
 static double gust86_jd0 = -1e100;
 static double gust86_elem[GUST86_DIM];
 
-void GetGust86Coor(double jd,int body,double *xyz) {
-  GetGust86OsculatingCoor(jd,jd,body,xyz);
+void GetGust86Coor(const double jd, const int body, double *xyz, double *xyzdot) {
+	double xyz6[6];
+	GetGust86OsculatingCoor(jd,jd,body,xyz6);
+	xyz[0]   =xyz6[0]; xyz[1]   =xyz6[1]; xyz[2]   =xyz6[2];
+	xyzdot[0]=xyz6[3]; xyzdot[1]=xyz6[4]; xyzdot[2]=xyz6[5];
 }
 
 void GetGust86OsculatingCoor(const double jd0,const double jd,
                              const int body,double *xyz) {
-  double x[3];
+  double x[6];
   if (jd0 != gust86_jd0) {
     const double t0 = jd0 - 2444239.5;
     gust86_jd0 = jd0;
@@ -453,7 +456,8 @@ void GetGust86OsculatingCoor(const double jd0,const double jd,
                              &CalcGust86Elem,DELTA_T,
                              &t_0,gust86_elem_0,
                              &t_1,gust86_elem_1,
-                             &t_2,gust86_elem_2);
+                             &t_2,gust86_elem_2,
+                             0);
 /*
     printf("GetGust86Coor(%d): %f %f  %f %f  %f %f\n",
            body,
@@ -465,4 +469,8 @@ void GetGust86OsculatingCoor(const double jd0,const double jd,
   xyz[0] = GUST86toVsop87[0]*x[0]+GUST86toVsop87[1]*x[1]+GUST86toVsop87[2]*x[2];
   xyz[1] = GUST86toVsop87[3]*x[0]+GUST86toVsop87[4]*x[1]+GUST86toVsop87[5]*x[2];
   xyz[2] = GUST86toVsop87[6]*x[0]+GUST86toVsop87[7]*x[1]+GUST86toVsop87[8]*x[2];
+  // GZ Updated to a 6-vector
+  xyz[3] = GUST86toVsop87[0]*x[3]+GUST86toVsop87[1]*x[4]+GUST86toVsop87[2]*x[5];
+  xyz[4] = GUST86toVsop87[3]*x[3]+GUST86toVsop87[4]*x[4]+GUST86toVsop87[5]*x[5];
+  xyz[5] = GUST86toVsop87[6]*x[3]+GUST86toVsop87[7]*x[4]+GUST86toVsop87[8]*x[5];
 }

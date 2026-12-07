@@ -3,7 +3,7 @@ Copyright (C) 2001 Liam Girdwood <liam@nova-ioe.org>
 Copyright (C) 2003 Fabien Chereau
 
 This program is free software; you can redistribute it and/or modify
-it under the terms of the GNU Libary General Public License as published by
+it under the terms of the GNU Library General Public License as published by
 the Free Software Foundation; either version 2 of the License, or
 (at your option) any later version.
 
@@ -209,19 +209,16 @@ static const struct pluto_radius radius[PLUTO_COEFFS] = {
 };
 
 /* Transform spheric coordinate in rectangular */
-void sphe_to_rect(double lng, double lat, double r, double *x, double *y, double *z)
+void sphe_to_rect(const double lng, const double lat, const double r, double *x, double *y, double *z)
 {
-	double cosLat = cos(lat);
-    (*x) = cos(lng) * cosLat;
-    (*y) = sin(lng) * cosLat;
-	(*z) = sin(lat);
-	(*x)*=r;
-	(*y)*=r;
-	(*z)*=r;
+	const double cosLat = cos(lat);
+	(*x) = r * cos(lng) * cosLat;
+	(*y) = r * sin(lng) * cosLat;
+	(*z) = r * sin(lat);
 }
 
 /*
- Chap 37. Equ 37.1
+ Meeus, Astron. Algorithms 2nd ed (1998). Chap 37. Equ 37.1
  params : Julian day, Longitude, Latitude, Radius
 
  Calculate Pluto heliocentric ecliptical coordinates for given julian day.
@@ -233,27 +230,21 @@ void sphe_to_rect(double lng, double lat, double r, double *x, double *y, double
 void get_pluto_helio_coords (double JD, double * X, double * Y, double * Z)
 {
 	double sum_longitude = 0, sum_latitude = 0, sum_radius = 0;
-	double J, S, P;
-	double t, a, sin_a, cos_a;
-	int i;
-	double L, B, R;
 
 	/* get julian centuries since J2000 */
-	t = (JD - 2451545) / 36525;
+	const double t = (JD - 2451545) / 36525;
 	
 	/* calculate mean longitudes for jupiter, saturn and pluto */
-	J =  34.35 + 3034.9057 * t;
-		  
-   	S =  50.08 + 1222.1138 * t;
-
-   	P = 238.96 +  144.9600 * t;
+	const double J =  34.35 + 3034.9057 * t;
+	const double S =  50.08 + 1222.1138 * t;
+	const double P = 238.96 +  144.9600 * t;
  		
 	/* calc periodic terms in table 37.A */
-	for (i=0; i < PLUTO_COEFFS; i++)
+	for (int i=0; i < PLUTO_COEFFS; i++)
 	{
-		a = argument[i].J * J + argument[i].S * S + argument[i].P * P;
-		sin_a = sin(PI/180.*a);
-		cos_a = cos(PI/180.*a);
+		double a = argument[i].J * J + argument[i].S * S + argument[i].P * P;
+		double sin_a = sin(PI/180.*a);
+		double cos_a = cos(PI/180.*a);
 
 		/* longitude */
 		sum_longitude += longitude[i].A * sin_a + longitude[i].B * cos_a;
@@ -266,9 +257,9 @@ void get_pluto_helio_coords (double JD, double * X, double * Y, double * Z)
 	}
 	
 	/* calc L, B, R */
-	L = PI/180. * (238.958116 + 144.96 * t + sum_longitude * 0.000001);
-	B = PI/180. * (-3.908239 + sum_latitude * 0.000001);
-	R = (40.7241346 + sum_radius * 0.0000001);
+	double L = PI/180. * (238.958116 + 144.96 * t + sum_longitude * 0.000001);
+	double B = PI/180. * (-3.908239 + sum_latitude * 0.000001);
+	double R = (40.7241346 + sum_radius * 0.0000001);
 
 	/* convert to rectangular coord */
 	sphe_to_rect(L, B, R, X, Y, Z);

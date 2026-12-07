@@ -7,7 +7,7 @@ ftp://ftp.imcce.fr/pub/ephem/moon/elp82b
 I (Johannes Gajdosik) have just taken the Fortran code and data
 obtained from above and used it to create this piece of software.
 
-I can neigther allow nor forbid the usage of ELP2000-82B.
+I can neither allow nor forbid the usage of ELP2000-82B.
 The copyright notice below covers not the works of
 Chapront-Touze M. and Chapront J., but just my work,
 that is the compilation and rearrangement of
@@ -162675,7 +162675,7 @@ static const double a0_div_ath_times_au =
   384747.9806448954 / (384747.9806743165 * 149597870.691);
 
 static
-void GetElp82bSphericalCoor(const double t,double r[3]) {
+void GetElp82bSphericalCoor(const double t,double r[3], void *user) {
   int i,k;
   double lambda[17];
   double cos_sin_lambda[303*4];
@@ -162695,7 +162695,7 @@ void GetElp82bSphericalCoor(const double t,double r[3]) {
   }
 
   PrepareElp82bLambdaArray(17,elp82b_max_lambda_factor,lambda,cos_sin_lambda);
-  memcpy(accu,elp82b_constants,sizeof(elp82b_constants));
+  memcpy(accu, elp82b_constants, sizeof(elp82b_constants));
   AccumulateElp82bTerms(elp82b_instructions,elp82b_coefficients,cos_sin_lambda,
                         accu,stack);
 
@@ -162735,7 +162735,7 @@ void GetElp82bCoor(const double jd,double xyz[3]) {
   const double t = (jd - 2451545.0) / 36525.0;
   double r[3];
   CalcInterpolatedElements(t,r,3,&GetElp82bSphericalCoor,DELTA_T,
-                           &t_0,r_0,&t_1,r_1,&t_2,r_2);
+                           &t_0,r_0,&t_1,r_1,&t_2,r_2,0);
   {
     const double rh = r[2] * cos(r[1]);
     const double x3 = r[2] * sin(r[1]);
