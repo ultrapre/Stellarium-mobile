@@ -32,6 +32,7 @@
 
 #include <QFont>
 #include <QSettings>
+#include <QStringList>
 
 #define MIN_OCULARS_INI_VERSION 3.1f
 #define DEFAULT_CCD_CROP_OVERLAY_SIZE 250
@@ -145,6 +146,18 @@ public:
 
 	QString getDimensionsString(double fovX, double fovY) const;
 	QString getFOVString(double fov) const;
+
+	//! Names of the configured instruments, for the mobile QML settings pages.
+	Q_INVOKABLE QStringList getTelescopeNames() const;
+	Q_INVOKABLE QStringList getOcularNames() const;
+	Q_INVOKABLE QStringList getLensNames() const;
+	Q_INVOKABLE QStringList getCCDNames() const;
+	//! True when the module managed to load a usable ocular.ini.
+	Q_INVOKABLE bool isReady() const { return ready; }
+
+	//! Access to the individual Telrad ring diameters (degrees).
+	Q_INVOKABLE double getTelradRingFov(int ring) const;
+	Q_INVOKABLE void setTelradRingFov(int ring, double fov);
 
 public slots:
 	//! return the plugin's own settings (these do not include the settings from the main application)

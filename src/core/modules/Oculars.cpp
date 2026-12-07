@@ -783,6 +783,12 @@ void Oculars::retranslateGui()
 void Oculars::updateOcularReticle(void)
 {
 	reticleRotation = 0.0;
+	if (selectedOcularIndex < 0 || selectedOcularIndex >= oculars.count())
+	{
+		// No valid ocular selected (e.g. the ini file could not be loaded).
+		reticleTexture = StelTextureSP();
+		return;
+	}
 	QString reticleTexturePath=oculars[selectedOcularIndex]->reticlePath();
 	if (reticleTexturePath.length()==0)
 		reticleTexture=StelTextureSP();
@@ -2571,11 +2577,30 @@ bool Oculars::getFlagScalingFOVForTelrad() const
 
 void Oculars::setTelradFOV(Vec4f fov)
 {
-//	telradFOV = fov;
-//	settings->setValue("telrad_fov", fov.toStr());
-//	settings->sync();
-//	emit telradFOVChanged(fov);
-//    int x;
+	telradFOV = fov;
+	if (settings)
+	{
+		settings->setValue("telrad_fov", QString("%1,%2,%3,%4")
+				   .arg(fov[0]).arg(fov[1]).arg(fov[2]).arg(fov[3]));
+		settings->sync();
+	}
+	emit telradFOVChanged(fov);
+}
+
+double Oculars::getTelradRingFov(int ring) const
+{
+	if (ring < 0 || ring > 3)
+		return 0.0;
+	return telradFOV[ring];
+}
+
+void Oculars::setTelradRingFov(int ring, double fov)
+{
+	if (ring < 0 || ring > 3)
+		return;
+	Vec4f rings = telradFOV;
+	rings[ring] = static_cast<float>(fov);
+	setTelradFOV(rings);
 }
 
 Vec4f Oculars::getTelradFOV() const
@@ -2823,6 +2848,38 @@ QString Oculars::getDimensionsString(double fovX, double fovY) const
 	}
 
 	return stringFovX + QChar(0x00D7) + stringFovY;
+}
+
+QStringList Oculars::getTelescopeNames() const
+{
+	QStringList names;
+	for (const Telescope* telescope : telescopes)
+		names << telescope->name();
+	return names;
+}
+
+QStringList Oculars::getOcularNames() const
+{
+	QStringList names;
+	for (const Ocular* ocular : oculars)
+		names << ocular->name();
+	return names;
+}
+
+QStringList Oculars::getLensNames() const
+{
+	QStringList names;
+	for (const Lens* lens : lenses)
+		names << lens->getName();
+	return names;
+}
+
+QStringList Oculars::getCCDNames() const
+{
+	QStringList names;
+	for (const CCD* ccd : ccds)
+		names << ccd->name();
+	return names;
 }
 
 // Define whether the button toggling eyepieces should be visible
