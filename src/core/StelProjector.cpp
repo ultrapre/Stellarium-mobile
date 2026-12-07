@@ -391,12 +391,15 @@ void StelProjector::computeBoundingCap()
 	// Now need to determine the aperture
 	Vec3d e0,e1,e2,e3,e4,e5;
 	const Vec4i& vp = viewportXywh;
-	ok &= unProject(vp[0],vp[1],e0);
-	ok &= unProject(vp[0]+vp[2],vp[1],e1);
-	ok &= unProject(vp[0]+vp[2],vp[1]+vp[3],e2);
-	ok &= unProject(vp[0],vp[1]+vp[3],e3);
-	ok &= unProject(vp[0],vp[1]+vp[3]/2,e4);
-	ok &= unProject(vp[0]+vp[2],vp[1]+vp[3]/2,e5);
+	// Saemundsson's inversion formula for atmospheric refraction is not exact,
+	// so add 0.5 arcmin of padding to avoid clipping at small FOV.
+	const double margin = 0.5/60.0 * M_PI/180.0 * getPixelPerRadAtCenter();
+	ok &= unProject(vp[0]-margin,vp[1]-margin,e0);
+	ok &= unProject(vp[0]+vp[2]+margin,vp[1]-margin,e1);
+	ok &= unProject(vp[0]+vp[2]+margin,vp[1]+vp[3]+margin,e2);
+	ok &= unProject(vp[0]-margin,vp[1]+vp[3]+margin,e3);
+	ok &= unProject(vp[0]-margin,vp[1]+vp[3]/2+margin,e4);
+	ok &= unProject(vp[0]+vp[2]+margin,vp[1]+vp[3]/2+margin,e5);
 	if (!ok)
 	{
 		// Some points were in invalid positions, use full sky.

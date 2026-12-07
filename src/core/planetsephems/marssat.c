@@ -408,25 +408,27 @@ void GenerateMarsSatToVSOP87(double t,double mars_sat_to_vsop87[9]) {
   }
 }
 
-static double t_0 = -1e100;
-static double t_1 = -1e100;
-static double t_2 = -1e100;
-static double marssat_elem_0[2*6];
-static double marssat_elem_1[2*6];
-static double marssat_elem_2[2*6];
+// Duplicate memory for thread safety
+#define MARS_SAT_COUNT 2
+static double t_0[MARS_SAT_COUNT] = {-1e100, -1e100};
+static double t_1[MARS_SAT_COUNT] = {-1e100, -1e100};
+static double t_2[MARS_SAT_COUNT] = {-1e100, -1e100};
+static double marssat_elem_0[MARS_SAT_COUNT][2*6];
+static double marssat_elem_1[MARS_SAT_COUNT][2*6];
+static double marssat_elem_2[MARS_SAT_COUNT][2*6];
 
 /* 1 day: */
 #define DELTA_T 1.0
 
-static double marssat_jd0 = -1e100;
-static double marssat_elem[2*6];
+static double marssat_jd0[MARS_SAT_COUNT] = {-1e100, -1e100};
+static double marssat_elem[MARS_SAT_COUNT][2*6];
 
 static void CalcAllMarsSatElem(double t,double elem[12]) {
   CalcMarsSatElem(t,0,elem+(0*6));
   CalcMarsSatElem(t,1,elem+(1*6));
 }
 
-static double mars_sat_to_vsop87[9];
+static double mars_sat_to_vsop87[MARS_SAT_COUNT][9];
 
 void GetMarsSatCoor(double jd,int body,double *xyz) {
   GetMarsSatOsculatingCoor(jd,jd,body,xyz);
@@ -435,27 +437,27 @@ void GetMarsSatCoor(double jd,int body,double *xyz) {
 void GetMarsSatOsculatingCoor(const double jd0,const double jd,
                               const int body,double *xyz) {
   double x[3];
-  if (jd0 != marssat_jd0) {
+  if (jd0 != marssat_jd0[body]) {
     const double t0 = jd0 - 2451545.0 + 6491.5;
-    marssat_jd0 = jd0;
-    CalcInterpolatedElements(t0,marssat_elem,12,
+    marssat_jd0[body] = jd0;
+    CalcInterpolatedElements(t0,marssat_elem[body],12,
                              &CalcAllMarsSatElem,DELTA_T,
-                             &t_0,marssat_elem_0,
-                             &t_1,marssat_elem_1,
-                             &t_2,marssat_elem_2);
-    GenerateMarsSatToVSOP87(t0,mars_sat_to_vsop87);
+                             &t_0[body],marssat_elem_0[body],
+                             &t_1[body],marssat_elem_1[body],
+                             &t_2[body],marssat_elem_2[body]);
+    GenerateMarsSatToVSOP87(t0,mars_sat_to_vsop87[body]);
   }
-  EllipticToRectangularA(mars_sat_bodies[body].mu,marssat_elem+(body*6),
+  EllipticToRectangularA(mars_sat_bodies[body].mu,marssat_elem[body]+(body*6),
                          jd-jd0,x);
-  xyz[0] = mars_sat_to_vsop87[0]*x[0]
-         + mars_sat_to_vsop87[1]*x[1]
-         + mars_sat_to_vsop87[2]*x[2];
-  xyz[1] = mars_sat_to_vsop87[3]*x[0]
-         + mars_sat_to_vsop87[4]*x[1]
-         + mars_sat_to_vsop87[5]*x[2];
-  xyz[2] = mars_sat_to_vsop87[6]*x[0]
-         + mars_sat_to_vsop87[7]*x[1]
-         + mars_sat_to_vsop87[8]*x[2];
+  xyz[0] = mars_sat_to_vsop87[body][0]*x[0]
+         + mars_sat_to_vsop87[body][1]*x[1]
+         + mars_sat_to_vsop87[body][2]*x[2];
+  xyz[1] = mars_sat_to_vsop87[body][3]*x[0]
+         + mars_sat_to_vsop87[body][4]*x[1]
+         + mars_sat_to_vsop87[body][5]*x[2];
+  xyz[2] = mars_sat_to_vsop87[body][6]*x[0]
+         + mars_sat_to_vsop87[body][7]*x[1]
+         + mars_sat_to_vsop87[body][8]*x[2];
 /*
   printf("%d %18.9lf %15.12lf %15.12lf %15.12lf\n",
          body,jd,xyz[0],xyz[1],xyz[2]);

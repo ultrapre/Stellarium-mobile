@@ -23,7 +23,7 @@
 #include "StelApp.hpp"
 #include "RefractionExtinction.hpp"
 
-Extinction::Extinction() : ext_coeff(50), undergroundExtinctionMode(UndergroundExtinctionMirror)
+Extinction::Extinction() : ext_coeff(50), undergroundExtinctionMode(UndergroundExtinctionZero)
 {
 }
 
