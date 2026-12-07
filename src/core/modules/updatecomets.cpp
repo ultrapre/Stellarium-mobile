@@ -1,46 +1,13 @@
 #include "updatecomets.h"
 
 #include "StelApp.hpp"
-#include "StelFileMgr.hpp"
-#include "StelJsonParser.hpp"
 #include "StelModuleMgr.hpp"
-#include "StelTranslator.hpp"
-#include "SolarSystem.hpp"
 #include "StelProgressController.hpp"
-//#include "SearchDialog.hpp"
 #include "StelUtils.hpp"
-
-#include "StelApp.hpp"
-#include "StelFileMgr.hpp"
-#include "StelModuleMgr.hpp"
-#include "StelApp.hpp"
-#include "StelFileMgr.hpp"
-#include "StelModuleMgr.hpp"
-#include "StelTranslator.hpp"
-#include "Planet.hpp"
 #include "SolarSystem.hpp"
-//#include "StelGui.hpp"
-#include "StelModule.hpp"
-//#include "CAIMainWindow.hpp"
-
-
-#include "StelUtils.hpp"
-#include "StelApp.hpp"
-//#include "StelGui.hpp"
-//#include "StelGuiItems.hpp"
-#include "StelFileMgr.hpp"
-#include "StelIniParser.hpp"
-#include "StelLocaleMgr.hpp"
-#include "StelModuleMgr.hpp"
-#include "StelObjectMgr.hpp"
-#include "SolarSystem.hpp"
-#include "Orbit.hpp"
-
+#include "SolarSystemEditor.hpp"
 
 #include <cmath>
-#include <stdexcept>
-#include "StelModule.hpp"
-#include "SolarSystemEditor.hpp"
 
 UpdateComets::UpdateComets()
     :importType(ImportType())
@@ -48,11 +15,23 @@ UpdateComets::UpdateComets()
     , queryReply(Q_NULLPTR)
     , downloadProgressBar(Q_NULLPTR)
     , queryProgressBar(Q_NULLPTR)
+    , downloadIndex(-1)
 {
-//    ssoManager = GETSTELMODULE(SolarSystemEditor);
+    // SolarSystemEditor is a plugin which is not loaded at startup, so create a
+    // private instance. init() is required to clone ssystem_minor.ini into the
+    // user data directory before anything can be appended to it.
     ssoManager = new SolarSystemEditor();
-    networkManager = new QNetworkAccessManager();
+    ssoManager->init();
+    networkManager = new QNetworkAccessManager(this);
     candidateObjectsModel = new QStandardItemModel(this);
+    connect(networkManager, &QNetworkAccessManager::finished,
+            this, &UpdateComets::downloadComplete);
+}
+
+UpdateComets::~UpdateComets()
+{
+    delete ssoManager;
+    ssoManager = Q_NULLPTR;
 }
 
 void UpdateComets::startDownload(QString urlString)
@@ -83,7 +62,6 @@ void UpdateComets::startDownload(QString urlString)
 //        enableInterface(false);
 //        ui->pushButtonAbortDownload->setVisible(true);
 
-    connect(networkManager, SIGNAL(finished(QNetworkReply*)), this, SLOT(downloadComplete(QNetworkReply*)));
     QNetworkRequest request;
     request.setUrl(QUrl(url));
     request.setRawHeader("User-Agent", StelUtils::getUserAgentString().toUtf8());
@@ -91,12 +69,15 @@ void UpdateComets::startDownload(QString urlString)
     request.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
     #endif
     downloadReply = networkManager->get(request);
-    connect(downloadReply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(updateDownloadProgress(qint64,qint64)));
+    connect(downloadReply, &QNetworkReply::downloadProgress,
+            this, &UpdateComets::updateDownloadProgress);
 }
 
 void UpdateComets::deleteDownloadProgressBar()
 {
-    disconnect(this, SLOT(updateDownloadProgress(qint64,qint64)));
+    if (downloadReply)
+        disconnect(downloadReply, &QNetworkReply::downloadProgress,
+                   this, &UpdateComets::updateDownloadProgress);
 
     if (downloadProgressBar)
     {
@@ -131,7 +112,10 @@ void UpdateComets::updateDownloadProgress(qint64 bytesReceived, qint64 bytesTota
 
 void UpdateComets::downloadComplete(QNetworkReply *reply)
 {
-    disconnect(networkManager, SIGNAL(finished(QNetworkReply*)), this, SLOT(downloadComplete(QNetworkReply*)));
+    // Ignore replies that do not belong to the current download.
+    if (reply != downloadReply || reply == Q_NULLPTR)
+        return;
+
     deleteDownloadProgressBar();
 //    ui->pushButtonAbortDownload->setVisible(false);
 
@@ -150,6 +134,7 @@ void UpdateComets::downloadComplete(QNetworkReply *reply)
 //		enableInterface(true);
         reply->deleteLater();
         downloadReply = Q_NULLPTR;
+        tryNextDownload();
         return;
     }
 
@@ -192,6 +177,15 @@ void UpdateComets::downloadComplete(QNetworkReply *reply)
 
     reply->deleteLater();
     downloadReply = Q_NULLPTR;
+
+    if (objects.isEmpty())
+    {
+        tryNextDownload();
+        return;
+    }
+
+    //The chain succeeded, so the next update starts from the first source.
+    downloadIndex = -1;
 
     //Temporary, until the slot/socket mechanism is ready
     populateCandidateObjects(objects);
@@ -363,6 +357,11 @@ void UpdateComets::addObjects()
 
     //Write to file
     qDebug()<<"Write to file .approvedForAddition.length:"<<approvedForAddition.length();
+    if (approvedForAddition.isEmpty() && approvedForUpdate.isEmpty())
+    {
+        qWarning() << "No comet elements to add or update.";
+        return;
+    }
     ssoManager->appendToSolarSystemConfigurationFile(approvedForAddition);
 
 //    if (ui->radioButtonUpdate->isChecked())
@@ -384,45 +383,87 @@ void UpdateComets::addObjects()
 //    emit objectsImported();
 }
 
+void UpdateComets::setDownloadUrls(const QStringList &urls)
+{
+    downloadUrls = urls;
+}
+
 void UpdateComets::startDownloads()
 {
-
-    if(downloadUrl==""){
-        downloadUrl = "http://astro.vanbuitenen.nl/cometelements?format=mpc&mag=obs";
-    }
-    QUrl url(downloadUrl);
-    if (!url.isValid() || url.isRelative() || !url.scheme().startsWith("http", Qt::CaseInsensitive))
+    if (downloadReply)
     {
-        qWarning() << "Invalid URL:" << downloadUrl;
+        //There's already an operation in progress.
         return;
     }
 
-    //TODO: Interface changes!
+    if (downloadUrls.isEmpty())
+    {
+        if (!downloadUrl.isEmpty())
+        {
+            downloadUrls << downloadUrl;
+        }
+        else
+        {
+            // Bundled MPC snapshot first (works offline), then the online
+            // sources in decreasing order of reliability.
+            downloadUrls << ":/comets.mpc"
+                         << "https://www.minorplanetcenter.net/iau/MPCORB/CometEls.txt"
+                         << "https://cobs.si/api/elements.api?format=mpc&mag=obs"
+                         << "https://astro.vanbuitenen.nl/cometelements?format=mpc&mag=obs";
+        }
+    }
 
-    downloadProgressBar = StelApp::getInstance().addProgressBar();
-    downloadProgressBar->setValue(0);
-    downloadProgressBar->setRange(0, 0);
+    downloadIndex = -1;
+    tryNextDownload();
+}
 
-    //TODO: Better handling of the interface
-    //dialog->setVisible(false);
-//        enableInterface(false);
-//        ui->pushButtonAbortDownload->setVisible(true);
+void UpdateComets::tryNextDownload()
+{
+    if (downloadReply)
+        return;
 
-    connect(networkManager, SIGNAL(finished(QNetworkReply*)), this, SLOT(downloadComplete(QNetworkReply*)));
-    QNetworkRequest request;
-    request.setUrl(QUrl(url));
-    request.setRawHeader("User-Agent", StelUtils::getUserAgentString().toUtf8());
-    #if QT_VERSION >= 0x050600
-    request.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
-    #endif
+    ++downloadIndex;
+    if (downloadIndex >= downloadUrls.size())
+    {
+        qWarning() << "All comet sources failed";
+        downloadIndex = -1;
+        return;
+    }
 
-    downloadReply = networkManager->get(request);
+    const QString source = downloadUrls.at(downloadIndex);
 
-    connect(downloadReply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(updateDownloadProgress(qint64,qint64)));
+    // Bundled snapshot from the Qt resource: parse it directly, without going
+    // through the network.
+    if (source.startsWith(":/") || source.startsWith("qrc:"))
+    {
+        QFile resource(source);
+        if (resource.open(QIODevice::ReadOnly))
+        {
+            QTemporaryFile file;
+            if (file.open())
+            {
+                file.write(resource.readAll());
+                file.close();
+                const QList<SsoElements> objects = readElementsFromFile(file.fileName());
+                if (!objects.isEmpty())
+                {
+                    downloadIndex = -1;
+                    populateCandidateObjects(objects);
+                    addObjects();
+                    return;
+                }
+            }
+        }
+        qWarning() << "Unable to load comet snapshot:" << source;
+        tryNextDownload();
+        return;
+    }
 
+    startDownload(source);
 }
 
 void UpdateComets::setDownloadUrl(QString url)
 {
     downloadUrl = url;
+    downloadUrls = QStringList() << url;
 }

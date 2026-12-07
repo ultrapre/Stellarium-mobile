@@ -116,6 +116,14 @@ void StelMovementMgr::setMountMode(MountMode m)
 	setViewDirectionJ2000(viewDirectionJ2000);
 }
 
+void StelMovementMgr::setEquatorialMount(bool b)
+{
+	setMountMode(b ? MountEquinoxEquatorial : MountAltAzimuthal);
+	QSettings* conf = StelApp::getInstance().getSettings();
+	if (conf)
+		conf->setValue("navigation/viewing_mode", b ? "equator" : "horizon");
+}
+
 void StelMovementMgr::setFlagLockEquPos(bool b)
 {
 	flagLockEquPos=b;

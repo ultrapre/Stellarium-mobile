@@ -46,6 +46,7 @@
 #include <QSettings>
 #include <QDebug>
 #include <QMetaEnum>
+#include <QFile>
 #include <QFileDialog>
 
 // Init statics transfo matrices
@@ -61,7 +62,7 @@ const double StelCore::JD_HOUR  =0.041666666666666666666;
 const double StelCore::JD_DAY   =1.;
 
 
-StelCore::StelCore() : movementMgr(NULL), geodesicGrid(NULL), currentProjectionType(ProjectionStereographic), position(NULL), timeSpeed(JD_SECOND), JDay(0.)
+StelCore::StelCore() : uc(NULL), movementMgr(NULL), geodesicGrid(NULL), currentProjectionType(ProjectionStereographic), position(NULL), timeSpeed(JD_SECOND), JDay(0.)
 {
 	toneConverter = new StelToneReproducer();
 
@@ -85,14 +86,12 @@ StelCore::StelCore() : movementMgr(NULL), geodesicGrid(NULL), currentProjectionT
 	currentProjectorParams.gravityLabels = conf->value("viewing/flag_gravity_labels").toBool();
 	
 	currentProjectorParams.devicePixelsPerPixel = StelApp::getInstance().getDevicePixelsPerPixel();
-
-    uc = new UpdateComets();
-    connect(this,&StelCore::downloadComet,uc,&UpdateComets::startDownload);
 }
 
 
 StelCore::~StelCore()
 {
+	delete uc; uc=NULL;
 	delete toneConverter; toneConverter=NULL;
 	delete geodesicGrid; geodesicGrid=NULL;
 	delete skyDrawer; skyDrawer=NULL;
@@ -213,11 +212,20 @@ void StelCore::init()
 	actionsMgr->addAction("actionHorizontal_Flip", displayGroup, N_("Flip scene horizontally"), this, "flipHorz", "Ctrl+Shift+H", "", true);
 	actionsMgr->addAction("actionVertical_Flip", displayGroup, N_("Flip scene vertically"), this, "flipVert", "Ctrl+Shift+V", "", true);
 
-    actionsMgr->addAction("action_updatecomets1", "Plugins", N_("Update Comets (GVB)"), this, "UpdateCometsCore1()");
-    actionsMgr->addAction("action_updatecomets2", "Plugins", N_("Update Comets (MPC)"), this, "UpdateCometsCore2()");
+    actionsMgr->addAction("action_updatecomets1", "Plugins", N_("Update Comets (automatic)"), this, "UpdateCometsCore1()");
+    actionsMgr->addAction("action_updatecomets2", "Plugins", N_("Update Comets (MPC only)"), this, "UpdateCometsCore2()");
 
     actionsMgr->addAction("action_applyObserving", "Plugins", N_("Apply Observing Filter"), this, "selectObservingFileToUpdate()");
 
+	// UpdateComets creates a private SolarSystemEditor, which caches a pointer to
+	// the SolarSystem module in its constructor. The SolarSystem module is only
+	// registered after StelCore is constructed, so create the updater here (init()
+	// runs after the module registration) instead of in the constructor.
+	if (uc == NULL)
+	{
+		uc = new UpdateComets();
+		connect(this, &StelCore::downloadComet, uc, &UpdateComets::startDownload);
+	}
 }
 
 
@@ -492,11 +500,17 @@ void StelCore::setDefautAngleForGravityText(float a)
 void StelCore::setFlipHorz(bool flip)
 {
 	currentProjectorParams.flipHorz = flip;
+	QSettings* conf = StelApp::getInstance().getSettings();
+	if (conf)
+		conf->setValue("projection/flip_horz", flip);
 }
 
 void StelCore::setFlipVert(bool flip)
 {
 	currentProjectorParams.flipVert = flip;
+	QSettings* conf = StelApp::getInstance().getSettings();
+	if (conf)
+		conf->setValue("projection/flip_vert", flip);
 }
 
 bool StelCore::getFlipHorz(void) const
@@ -747,6 +761,7 @@ Vec3d StelCore::getObserverHeliocentricEclipticPos() const
 {
 	return Vec3d(matAltAzToHeliocentricEcliptic[12], matAltAzToHeliocentricEcliptic[13], matAltAzToHeliocentricEcliptic[14]);
 }
+
 Vec3d StelCore::calculateAberrationVec(double JD) const
 {
 	Q_UNUSED(JD)
@@ -1785,16 +1800,22 @@ class UpdateComets;
 //overwrite
 void StelCore::UpdateCometsCore1()
 {
-//    uc = new UpdateComets();
-//    uc->setDownloadUrl("http://astro.vanbuitenen.nl/cometelements?format=mpc&mag=obs");
-    emit(downloadComet("http://astro.vanbuitenen.nl/cometelements?format=mpc&mag=obs"));
+    // Bundled MPC snapshot, then the online sources in decreasing order of
+    // reliability. Each source is tried only when the previous one fails or
+    // returns no parsable comet.
+    uc->setDownloadUrls(QStringList()
+        << ":/comets.mpc"
+        << "https://www.minorplanetcenter.net/iau/MPCORB/CometEls.txt"
+        << "https://cobs.si/api/elements.api?format=mpc&mag=obs"
+        << "https://astro.vanbuitenen.nl/cometelements?format=mpc&mag=obs");
+    uc->startDownloads();
 }
 //overwrite
 void StelCore::UpdateCometsCore2()
 {
-//    uc = new UpdateComets();
-//    uc->setDownloadUrl("https://www.minorplanetcenter.net/iau/Ephemerides/Comets/Soft00Cmt.txt");
-    emit(downloadComet("https://www.minorplanetcenter.net/iau/Ephemerides/Comets/Soft00Cmt.txt"));
+    uc->setDownloadUrls(QStringList()
+        << "https://www.minorplanetcenter.net/iau/MPCORB/CometEls.txt");
+    uc->startDownloads();
 }
 //overwrite
 void StelCore::UpdateCometsCore3()
@@ -1808,14 +1829,19 @@ void StelCore::UpdateCometsCore3()
 void StelCore::selectObservingFileToUpdate()
 {
     QSettings* conf = StelApp::getInstance().getSettings();
-    QString observingfile = conf->value("astro/observingListFile").toString();
-    observingfile=observingfile.replace("file://","");
-    qDebug()<<"file: "<<observingfile;
-    if (observingfile == NULL) {
+    QString observingfile = conf->value("astro/observingListFile").toString().trimmed();
+    observingfile = observingfile.replace("file://", "");
+    qDebug() << "Observing list file:" << observingfile;
+    if (observingfile.isEmpty())
+        return;
+
+    if (!QFile::exists(observingfile))
+    {
+        qWarning() << "Observing list file does not exist:" << observingfile;
         return;
     }
 
-    NebulaMgr* nebulaP =GETSTELMODULE(NebulaMgr);
+    NebulaMgr* nebulaP = GETSTELMODULE(NebulaMgr);
     nebulaP->setObservingList(observingfile);
-
+    nebulaP->updateCatalogShow();
 }

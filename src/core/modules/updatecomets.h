@@ -16,6 +16,7 @@
 #include <QString>
 #include <QTemporaryFile>
 #include <QTimer>
+#include <QStringList>
 #include <QUrl>
 #include <QUrlQuery>
 #include <QDir>
@@ -72,6 +73,7 @@ public:
 public:
 
     UpdateComets();
+    ~UpdateComets() Q_DECL_OVERRIDE;
 
     ImportType importType;//
     SolarSystemEditor * ssoManager;//
@@ -87,11 +89,14 @@ public:
     class StelProgressController * queryProgressBar;//
 
     QString downloadUrl;
+    QStringList downloadUrls;
+    int downloadIndex;
 
 public slots:
     void startDownload(QString urlString);
     void downloadComplete(QNetworkReply *reply);
     void deleteDownloadProgressBar();
+    void tryNextDownload();
 
     void updateDownloadProgress(qint64 bytesReceived, qint64 bytesTotal);
     QList<SsoElements> readElementsFromFile(QString filePath);
@@ -100,6 +105,7 @@ public slots:
     void addObjects();
 
     void setDownloadUrl(QString url);
+    void setDownloadUrls(const QStringList &urls);
     void startDownloads();
 };
 
