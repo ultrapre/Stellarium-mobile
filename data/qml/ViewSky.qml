@@ -174,6 +174,12 @@ StelDialog {
             value: stellarium.equationOfTimeEnabled
             onToggled: stellarium.equationOfTimeEnabled = value
         }
+
+        StelToggleRow {
+            label: qsTr("Pointer coordinates")
+            value: stellarium.pointerCoordinatesEnabled
+            onToggled: stellarium.pointerCoordinatesEnabled = value
+        }
         StelListItem {
             checkbox: true
             action: "actionHorizontal_Flip"

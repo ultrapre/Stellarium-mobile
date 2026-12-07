@@ -321,6 +321,39 @@ Item {
 		}
 	}
 
+	// Pointer coordinates readout at the view centre (CORE-044).
+	Item {
+		id: pointerCoordinates
+		visible: stellarium.pointerCoordinatesEnabled
+		anchors.fill: parent
+
+		Rectangle {
+			width: 24*rootStyle.scale
+			height: Math.max(1, 1*rootStyle.scale)
+			color: "white"
+			opacity: 0.6
+			anchors.centerIn: parent
+		}
+		Rectangle {
+			width: Math.max(1, 1*rootStyle.scale)
+			height: 24*rootStyle.scale
+			color: "white"
+			opacity: 0.6
+			anchors.centerIn: parent
+		}
+		Text {
+			anchors {
+				horizontalCenter: parent.horizontalCenter
+				top: parent.top
+				topMargin: rootStyle.safeTopMargin + rootStyle.margin
+			}
+			color: "white"
+			font.pixelSize: rootStyle.fontSmallSize
+			horizontalAlignment: Text.AlignHCenter
+			text: stellarium.pointerCoordinatesText
+		}
+	}
+
 	// Equation of time readout (CORE-043).
 	Text {
 		id: equationOfTimeText

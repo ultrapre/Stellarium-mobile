@@ -603,6 +603,54 @@ QString StelQuickStelItem::getEquationOfTimeText() const
 	}
 	return QString("%1%2m %3s").arg(sign).arg(minutes).arg(seconds, 2, 10, QLatin1Char('0'));
 }
+bool StelQuickStelItem::isPointerCoordinatesEnabled() const
+{
+	QSettings* conf = StelApp::getInstance().getSettings();
+	return conf != Q_NULLPTR && conf->value("viewing/flag_pointer_coordinates", false).toBool();
+}
+
+void StelQuickStelItem::setPointerCoordinatesEnabled(bool value)
+{
+	QSettings* conf = StelApp::getInstance().getSettings();
+	if (conf != Q_NULLPTR)
+	{
+		conf->setValue("viewing/flag_pointer_coordinates", value);
+		conf->sync();
+	}
+	emit pointerCoordinatesChanged();
+}
+
+QString StelQuickStelItem::getPointerCoordinatesText() const
+{
+	StelCore* core = StelApp::getInstance().getCore();
+	if (core == Q_NULLPTR)
+		return QString();
+
+	StelProjectorP projector = core->getProjection(StelCore::FrameJ2000, StelCore::RefractionOff);
+	if (!projector)
+		return QString();
+
+	const StelProjector::StelProjectorParams params = core->getCurrentStelProjectorParams();
+	const double centerX = params.viewportXywh[0] + 0.5*params.viewportXywh[2];
+	const double centerY = params.viewportXywh[1] + 0.5*params.viewportXywh[3];
+	Vec3d direction;
+	projector->unProject(centerX, centerY, direction);
+
+	double ra, dec;
+	StelUtils::rectToSphe(&ra, &dec, direction);
+
+	double azimuth, altitude;
+	StelUtils::rectToSphe(&azimuth, &altitude, core->j2000ToAltAz(direction, StelCore::RefractionAuto));
+	azimuth = std::fmod(3.0*M_PI - azimuth, 2.0*M_PI);
+	if (azimuth < 0.0)
+		azimuth += 2.0*M_PI;
+
+	return QString("RA %1  Dec %2\nAz %3  Alt %4")
+		.arg(StelUtils::radToHmsStr(ra, true))
+		.arg(StelUtils::radToDmsStr(dec, true))
+		.arg(StelUtils::radToDmsStr(azimuth, true))
+		.arg(StelUtils::radToDmsStr(altitude, true));
+}
 void StelQuickStelItem::updateSkyView()
 {
     qDebug()<<"GETSTELMODULE(NebulaMgr)->updateCatalogShow()";

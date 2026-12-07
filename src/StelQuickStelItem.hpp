@@ -68,6 +68,8 @@ class StelQuickStelItem : public QQuickFramebufferObject
 	Q_PROPERTY(QString projectionName READ getProjectionName NOTIFY projectionChanged)
 	Q_PROPERTY(bool equationOfTimeEnabled READ isEquationOfTimeEnabled WRITE setEquationOfTimeEnabled NOTIFY equationOfTimeChanged)
 	Q_PROPERTY(QString equationOfTimeText READ getEquationOfTimeText NOTIFY timeChanged)
+	Q_PROPERTY(bool pointerCoordinatesEnabled READ isPointerCoordinatesEnabled WRITE setPointerCoordinatesEnabled NOTIFY pointerCoordinatesChanged)
+	Q_PROPERTY(QString pointerCoordinatesText READ getPointerCoordinatesText NOTIFY timeChanged)
 public:
 	StelQuickStelItem();
 	virtual Renderer* createRenderer() const Q_DECL_OVERRIDE;
@@ -123,6 +125,9 @@ public:
 	bool isEquationOfTimeEnabled() const;
 	void setEquationOfTimeEnabled(bool value);
 	QString getEquationOfTimeText() const;
+	bool isPointerCoordinatesEnabled() const;
+	void setPointerCoordinatesEnabled(bool value);
+	QString getPointerCoordinatesText() const;
 	QString getVersion() const {return MOBILE_GUI_VERSION;}
 	QString getModel() const;
 	Q_INVOKABLE bool isDay() const;
@@ -162,6 +167,7 @@ signals:
 	void LinesThicknessChanged();
 	void projectionChanged();
 	void equationOfTimeChanged();
+	void pointerCoordinatesChanged();
 
 private slots:
 	void update();
