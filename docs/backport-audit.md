@@ -76,7 +76,7 @@
 | B1 | `src/core/planetsephems/sideral_time.c`：`get_nutation` | 原实现按“每个非零参数分别取 sin/cos 再相加”，且静态累加器未显式清零；已改为整行参数组合求和，并在每次重算前清零 | 中 | P0/P1 | 基线 `sidereal_time`：GAST 变化 −0.2…+2.3″（现代），1582 边界约 −3.8″；J2000 赤道向量不变。IAU2000B/Vondrák 仍属框架级 | **已回移（仅求和修正）** |
 | B2 | `src/core/StelUtils.cpp`：`getDeltaTByEspenakMeeus` | 原为 2006 版系数 + 粗糙年分数；已改为 2014 版系数 + `yearFraction`，并修正 1975–1986 区间 t² 项符号 | 中 | P1 | 基线 `delta_t`；历史段变化 < 0.005 s，2020–2031 段 −2.1…−4.9 s | **已回移** |
 | B3 | `src/core/modules/Planet.cpp`：相位角/相位计算 | PC 2023 修复“带符号相位角”，并把光行时、速度、观测者位置纳入；移动端仍是无符号近似 | 中-高（需要速度/光行时接口） | P2 | 基线增加内行星相位角/照亮比例；与 PC 同输入对比 | 记录 |
-| B4 | `src/core/modules/SolarSystem.cpp` + `Planet::setRotationElements` | 移动端地球岁差用 `rot_precession_rate=1.39639` 的旋转元素近似；PC 用 Vondrák 岁差 + IAU2000B 章动 | 高 | P2 | 基线 `sidereal_time`/RA/Dec 长跨度采样（1900/2000/2100） | 记录（框架级） |
+| B4 | `src/core/modules/SolarSystem.cpp` + `Planet::setRotationElements` | 移动端地球岁差用 `rot_precession_rate=1.39639` 的旋转元素近似；已改为 Vondrák 岁差 + IAU2000B 章动矩阵 | 高 | P2 | 基线 `sidereal_time`/RA/Dec 长跨度采样（1900/2000/2100） | **已回移（2026-12-07）** |
 | B5 | `src/core/modules/Atmosphere.cpp` | PC 大气/消光模型与 GLSL 实现已重构（含 GLES 精度处理） | 高 | P3 | 渲染截图 + 消光/折射数值对比 | 记录（框架级） |
 | B6 | `src/core/StelProjectorClasses.*` | PC 新增 Sinusoidal、Miller、Mollweide、CylinderFill 等投影 | 低-中 | P3 | 投影 harness；作为功能增量，不是回移 bug | 记录 |
 
@@ -374,6 +374,46 @@
 - 切到“仅可见”后列表只剩带“可见 · 星等”的过境（SL-3、INTERCOSMOS 25 等），截图 `docs/smoke/android-x86_64-zh-satellite-visible-only.png`。
 - 该功能依赖卫星 TLE 和观测者位置，不进入数值基线；数值基线仍以 `baseline_after_B1.json` 为准。
 
+### 3.15 B4 Vondrák 岁差 + IAU-2000B 章动（2026-12-07）
+
+改动文件：
+- `src/core/planetsephems/sideral_time.c`
+- `src/core/planetsephems/sideral_time.h`
+- `src/core/modules/Planet.cpp`
+- `docs/baseline/baseline_main.cpp`（仅适配新签名）
+
+改动要点：
+1. 移除 IAU-1980 的 63 项章动表，内嵌 Vondrák et al. (2011) 岁差级数与 IAU-2000B（78 项）章动；新增 `getPrecessionAnglesVondrak`、`getPrecessionAngleVondrakEpsilon`、`getNutationAngles`。
+2. `get_mean_sidereal_time` / `get_apparent_sidereal_time` 改为 `(JD, JDE)` 双参数，GMST 使用 IAU-2000（Capitaine 2003）表达式，GAST 使用 IAU-2000B 章动 + Vondrák 黄赤交角。
+3. `get_mean_ecliptical_obliquity` 改为返回 Vondrák 平黄赤交角。
+4. 地球姿态矩阵由 `zrotation(ascNode - precessionRate*(jd-epoch)) * xrotation(obliquity)` 改为 Capitaine 序列 `Rz(-psi_A) * Rx(-omega_A) * Rz(chi_A)`，再乘 IAU-2000B 章动矩阵。
+5. 移动端仍沿用“输入同时作为 UT/TT”的历史约定：`StelObserver` 的 DeltaT 修正不变，`MeteorMgr` 传入的 UT 仍成立。
+
+已知未验证点：
+- 只做了 x86_64 影子构建编译验证，未重跑数值基线，也未在模拟器比对长跨度 RA/Dec 与 GAST。
+- Vondrák 模型的有效期为 J2000 ± 200,000 年；超出范围时 `assert` 在 Release 下失效。
+
+### 3.16 CORE-010 天球网格与线开关补齐（2026-12-07）
+
+移动端核心 `GridLinesMgr` 已实现并注册以下动作与配置键，但 QML“天空视图”只暴露了黄道线与子午圈。本次只补 UI，不改内核：
+
+| 新增开关 | 动作 | 配置键 |
+|---|---|---|
+| 赤道线 | `actionShow_Equator_Line` | `viewing/flag_equator_line` |
+| 地平线 | `actionShow_Horizon_Line` | `viewing/flag_horizon_line` |
+| 赤道网格 (J2000) | `actionShow_Equatorial_J2000_Grid` | `viewing/flag_equatorial_J2000_grid` |
+| 黄道网格 (J2000) | `actionShow_Ecliptic_J2000_Grid` | `viewing/flag_ecliptic_J2000_grid` |
+| 银道网格 | `actionShow_Galactic_Grid` | `viewing/flag_galactic_grid` |
+| 银道面 | `actionShow_Galactic_Plane_Line` | `viewing/flag_galactic_plane_line` |
+
+改动文件：
+- `data/qml/ViewSky.qml`
+
+说明：
+- 赤道网格与地平网格已由快捷栏提供，未重复添加。
+- 新字符串均复用 `zh_CN.ts` 中同名的既有翻译，未重新生成 `.ts/.qm`。
+- 只做了编译验证，未做模拟器视觉确认。
+
 ---
 
 ## 4. 后续建议（按风险从低到高）
@@ -381,7 +421,7 @@
 1. **A4b：同一天体的线程安全（已评估，不改代码）**：当前 per-body 缓存与 PC `ba342dc287`/`2d20af9302` 的结构一致，只解决“不同天体并发”；PC 同样没有为“同一天体并发查询”加锁或线程局部缓存。移动端若确认存在同一天体并发路径，需要线程局部缓存或锁，属于额外的并发设计，超出本次低风险回移范围。
 2. **B3 相位角/光行时**：PC 2023 的带符号相位角和光行时/速度模型；需要扩展 `Planet` 接口，中等风险，建议单独一批。
 3. **B2 的 IERS 表变体**（PC `EspenakMeeusModified`）：需要新增枚举、`StelCore` 分派和配置项；属于结构/功能改动，建议在需要“现代 DeltaT 精度”时单独立项。
-4. **B1-model：IAU2000B 章动 + Vondrák 岁差**：本批只修正了 IAU1980 级数求和；模型升级仍在 C1 框架迁移内，会牵动 `StelCore`/`Planet`/`SolarSystem` 和所有视位置。
+4. **B1-model：IAU2000B 章动 + Vondrák 岁差（已完成）**：已按 B4 迁移（见 3.15），不再属于遗留项。
 
 不建议进入近期批次：C1–C8。它们要么需要新子系统（日出日落/日月食），要么必须和渲染/星表/坐标框架一起重构。
 
@@ -408,9 +448,9 @@ A6（彗尾光行差）已关闭：移动端 0.13 没有彗尾渲染，无法局
 
 - 未整文件替换任何核心文件。
 - 未修改构建配置（`stellariumMobile.pro`、`CMakeLists.txt`）；只改了独立基线测试工程的 `docs/baseline/baseline.pro`。
-- 未移植日出/中天/日落、日月食、JPL 历表、3D 月球、Gaia 星表、Vondrák 岁差框架。
+- 未移植日出/中天/日落、日月食、JPL 历表、3D 月球、Gaia 星表。
 - 未移植 PC 的 `EspenakMeeusModified`（IERS 表）和对应默认算法切换。
-- 未移植 PC 的 IAU-2000B 章动/Vondrák 岁差；B1 只修正了现有 IAU1980 级数的求和。
+- Vondrák 岁差与 IAU-2000B 章动已通过内嵌在 `sideral_time.c/.h` 的方式迁移，未新增构建文件；PC 的 `precession.c` 独立文件结构未照搬。
 - A6 未做：移动端 0.13 没有彗尾渲染，属于结构性缺口。
 - A4b 未改代码：PC 也只做 per-body 缓存，同一天体并发仍需要额外的线程局部缓存/锁设计。
 - 本次卫星可见性回移只改 `gSatWrapper`、`Satellite` 与 `SatellitePasses.qml` 显示行及对应翻译；其余既有未提交业务改动（星表、其他 QML、`mainRes.qrc` 注册）未触碰。

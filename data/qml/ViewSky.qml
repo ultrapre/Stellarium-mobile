@@ -51,6 +51,48 @@ StelDialog {
 
         StelListItem {
             checkbox: true
+            action: "actionShow_Equator_Line"
+            setting: "viewing/flag_equator_line"
+            text: qsTr("Equator line")
+        }
+
+        StelListItem {
+            checkbox: true
+            action: "actionShow_Horizon_Line"
+            setting: "viewing/flag_horizon_line"
+            text: qsTr("Horizon line")
+        }
+
+        StelListItem {
+            checkbox: true
+            action: "actionShow_Equatorial_J2000_Grid"
+            setting: "viewing/flag_equatorial_J2000_grid"
+            text: qsTr("Equatorial J2000 grid")
+        }
+
+        StelListItem {
+            checkbox: true
+            action: "actionShow_Ecliptic_J2000_Grid"
+            setting: "viewing/flag_ecliptic_J2000_grid"
+            text: qsTr("Ecliptic J2000 grid")
+        }
+
+        StelListItem {
+            checkbox: true
+            action: "actionShow_Galactic_Grid"
+            setting: "viewing/flag_galactic_grid"
+            text: qsTr("Galactic grid")
+        }
+
+        StelListItem {
+            checkbox: true
+            action: "actionShow_Galactic_Plane_Line"
+            setting: "viewing/flag_galactic_plane_line"
+            text: qsTr("Galactic plane")
+        }
+
+        StelListItem {
+            checkbox: true
             action: "actionShow_Constellation_Boundaries"
             setting: "viewing/flag_constellation_boundaries"
             text: qsTr("Constellation boundaries")
