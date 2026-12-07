@@ -133,6 +133,15 @@ public:
 	//! Find any kind of object by its standard program name.
 	StelObjectP searchByName(const QString &name) const;
 
+	//! Find an object by type and id.
+	//! @param type object type (e.g. "Star"), used to restrict the search
+	//! @param id object identifier
+	StelObjectP searchByID(const QString& type, const QString& id) const;
+
+	//! Return a QMap of data about the object (calls obj->getInfoMap()).
+	//! If obj is valid, add an element ["found", true].
+	static QVariantMap getObjectInfo(const StelObjectP obj);
+
 	//! Set the radius in pixel in which objects will be searched when clicking on a point in sky.
 	void setObjectSearchRadius(float radius) {searchRadiusPixel=radius;}
 

@@ -19,6 +19,7 @@
 
 #include "StelApp.hpp"
 #include "StelObjectMgr.hpp"
+#include "StelApp.hpp"
 #include "StelObjectModule.hpp"
 #include "StelModuleMgr.hpp"
 #include "StelCore.hpp"
@@ -367,4 +368,43 @@ QMap<QString, QString> StelObjectMgr::objectModulesMap() const
 		result[m->objectName()] = m->getName();
 	}
 	return result;
+}
+
+StelObjectP StelObjectMgr::searchByID(const QString& type, const QString& id) const
+{
+	StelObjectP rval;
+	// First try modules whose name/objectName matches the requested type.
+	foreach (StelObjectModule* m, objectsModule)
+	{
+		if (m->objectName() == type || m->getName() == type)
+		{
+			rval = m->searchByID(id);
+			if (rval)
+				return rval;
+		}
+	}
+	// Fall back to searching every module.
+	foreach (StelObjectModule* m, objectsModule)
+	{
+		rval = m->searchByID(id);
+		if (rval)
+			return rval;
+	}
+	return rval;
+}
+
+QVariantMap StelObjectMgr::getObjectInfo(const StelObjectP obj)
+{
+	QVariantMap map;
+	if (!obj)
+	{
+		qWarning() << "getObjectInfo: object not found";
+		map.insert("found", false);
+	}
+	else
+	{
+		map = obj->getInfoMap(StelApp::getInstance().getCore());
+		map.insert("found", true);
+	}
+	return map;
 }

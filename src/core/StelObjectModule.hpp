@@ -54,6 +54,10 @@ public:
 	//! Return the matching StelObject if exists or the empty StelObject if not found
 	//! @param name the english object name
 	virtual StelObjectP searchByName(const QString& name) const = 0;
+
+	//! Return the StelObject with the given ID if exists or the empty StelObject if not found.
+	//! The default implementation delegates to searchByName().
+	virtual StelObjectP searchByID(const QString& id) const {return searchByName(id);}
 	
 	//! Find and return the list of at most maxNbItem objects auto-completing passed object I18 name
 	//! @param objPrefix the first letters of the searched object

@@ -230,7 +230,7 @@ public:
 	StelObjectP searchGaia(StarId source_id) const;
 
 	//! Search by object id string (HIP, Gaia, SAO, HD, HR, GCVS or WDS).
-	StelObjectP searchByID(const QString& id) const;
+	StelObjectP searchByID(const QString& id) const override;
 
 	//! Return a list containing the stars located inside the region.
 	QList<StelObjectP > searchWithin(const SphericalRegionP region, const StelCore* core, const bool hipOnly=true, const float maxMag=25.f) const;
