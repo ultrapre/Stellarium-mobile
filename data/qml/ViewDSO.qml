@@ -1,692 +1,269 @@
-import QtQuick 2.0
+/*
+ * Stellarium Mobile
+ * Deep-sky object display options.
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ */
 
 import QtQuick 2.2
 import QtQuick.Controls 2.5
 import QtQuick.Layouts 1.12
-import QtQuick.Controls.Styles 1.4
 import Stellarium 1.0
-import QtQuick.Dialogs 1.0
-
 
 StelDialog {
     id: viewdso
-    title: qsTr("DSO View")
+    title: qsTr("Deep-sky objects")
     width: rootStyle.niceMenuWidth
 
-    // XXX: I guess we could move the flickable + column into a custom item.
     Flickable {
+        id: flick
         width: parent.width
-        height: rootStyle.maxMenuHeight
+        height: Math.min(body.height, rootStyle.maxMenuHeight)
         clip: true
-        contentWidth: parent.width
-        contentHeight: dsoAmountview.height+dsoLimitview.height+dsolistview.height+dsotypeview.height+dsoAdvView.height
+        contentWidth: width
+        contentHeight: body.height
         flickableDirection: Flickable.VerticalFlick
 
-        GridLayout{
-            id:dsoAmountview;
-            columns: 4
-            y:0
-            //right:parent.width
-            Text{
-                id: dsoAmountviewText
-                color: "grey"
-                text: "hints"
+        Column {
+            id: body
+            width: flick.width
+            spacing: rootStyle.margin
+
+            StelSectionHeader {
+                title: qsTr("Displayed amount")
             }
 
-            Slider{
-                id: hintsAmount
+            StelSettingSlider {
+                label: qsTr("Hints amount")
+                setting: "astro/nebula_hints_amount"
                 from: 0
-                value: stellarium.getDoubleSetting("astro/nebula_hints_amount")
                 to: 10
-                live: false
-                onValueChanged: {
-                    stellarium.writeDoubleSetting("astro/nebula_hints_amount", value)
-                    stellarium.updateSkyView()
-                }
-                //width: dsoAmountview.width-dsoAmountviewText.width
-                //Layout.columnSpan:2
+                stepSize: 0.1
+            }
 
-            }
-            Text{
-                color: "grey"
-                text: "labels"
-            }
-            Slider{
-                id: labelsAmount
+            StelSettingSlider {
+                label: qsTr("Labels amount")
+                setting: "astro/nebula_labels_amount"
                 from: 0
-                value: stellarium.getDoubleSetting("astro/nebula_labels_amount")
                 to: 10
-                live: false
-                onValueChanged: {
-                    stellarium.writeDoubleSetting("astro/nebula_labels_amount", value)
-                    stellarium.updateSkyView()
-                }
-                //Layout.columnSpan:2
+                stepSize: 0.1
             }
-        }
 
-        GridLayout{
-            id:dsoLimitview;
-            columns: 6
-            y:dsoAmountview.height+dsoAmountview.y
-//            TextAreaStyle{
-//                textColor: "white"
-//            }
-
-
-            CheckBox{
-                id:chMagLimit
-                checked: stellarium.getboolSetting("astro/flag_nebula_magnitude_limit")
-                onCheckedChanged: {
-                stellarium.writeSetting("astro/flag_nebula_magnitude_limit", checked)
-//                stellarium.setFlagNebulaMagnitudeLimit(checked)
-                stellarium.flagNebulaMagnitudeLimit = checked
-                stellarium.updateSkyView()
-                }
-                text: "   "+qsTr("Mag Limit")
-                contentItem: Text {
-                    text: "   "+qsTr("Mag Limit")
-                    color: "grey"
-                }
-                Layout.columnSpan:2
+            StelSectionHeader {
+                title: qsTr("Visibility limits")
             }
-            Slider{
-//                width: dsoLimitview.width - chMagLimit.width
+
+            StelSettingCheck {
+                id: magLimitCheck
+                width: parent.width
+                label: qsTr("Magnitude limit")
+                setting: "astro/flag_nebula_magnitude_limit"
+                autoUpdateSky: false
+                onUserToggled: stellarium.setNebulaMagnitudeLimit(checked, magSlider.value)
+            }
+
+            StelSettingSlider {
+                id: magSlider
+                label: qsTr("Faintest magnitude")
+                setting: "astro/nebula_magnitude_limit"
                 from: 3
                 to: 21
-                value: 21
-                live: false
-                onValueChanged: {
-                    stellarium.writeDoubleSetting("astro/nebula_magnitude_limit", value) //*(21-3)/5
-                    stellarium.setCustomNebulaMagnitudeLimit(value)
-                    stellarium.updateSkyView()
-                }
-                Layout.columnSpan:4
+                stepSize: 0.1
+                autoUpdateSky: false
+                enabled: magLimitCheck.checked
+                opacity: enabled ? 1 : 0.5
+                onUserMoved: stellarium.setNebulaMagnitudeLimit(magLimitCheck.checked, value)
             }
-            CheckBox{
-//                width: dsoLimitview.width - chMagLimit.width
-                id:chSizeLimits
-                checked: stellarium.getboolSetting("astro/flag_size_limits_usage")
-                onCheckedChanged: {
-                stellarium.writeSetting("astro/flag_size_limits_usage", checked)
-                stellarium.updateSkyView()}
-                text: "   "+qsTr("Size Limit")
-                contentItem: Text {
-                    text: "   "+qsTr("Size Limit")
-                    color: "grey"
-                }
-                Layout.columnSpan:2
+
+            StelSettingCheck {
+                id: sizeLimitCheck
+                width: parent.width
+                label: qsTr("Angular size limit")
+                setting: "astro/flag_size_limits_usage"
             }
-            RangeSlider{
-                from: 0
-                to: 10
-                first.value: Math.log(stellarium.getDoubleSetting("astro/size_limit_min"))/Math.log(Math.E)/0.7
-                second.value: Math.log(stellarium.getDoubleSetting("astro/size_limit_max"))/Math.log(Math.E)/0.7
-                live: false
-                first.onValueChanged: {
-                    stellarium.writeDoubleSetting("astro/size_limit_min", Math.exp(0.7*first.value))//first.value*first.value/1200
-                    stellarium.updateSkyView()
+
+            Item {
+                id: sizeLimitRow
+                width: parent.width
+                height: sizeColumn.height
+                enabled: sizeLimitCheck.checked
+                opacity: enabled ? 1 : 0.5
+
+                // The settings store arc-minutes, the slider uses a log scale
+                // so that small objects are still adjustable.
+                property bool ready: false
+                property real minSize: Math.exp(0.7 * sizeRange.first.value)
+                property real maxSize: Math.exp(0.7 * sizeRange.second.value)
+
+                Component.onCompleted: ready = true
+
+                Column {
+                    id: sizeColumn
+                    width: parent.width
+                    spacing: 2 * rootStyle.scale
+
+                    Text {
+                        width: parent.width - 2 * rootStyle.margin
+                        x: rootStyle.margin
+                        color: "#cfd8e3"
+                        font.pixelSize: rootStyle.fontNormalSize
+                        text: qsTr("Between %1' and %2'").arg(
+                                  Math.round(sizeLimitRow.minSize)).arg(
+                                  Math.round(sizeLimitRow.maxSize))
+                    }
+
+                    RangeSlider {
+                        id: sizeRange
+                        width: parent.width - 2 * rootStyle.margin
+                        x: rootStyle.margin
+                        from: 0
+                        to: 10
+                        live: false
+                        first.value: Math.log(stellarium.getDoubleSetting("astro/size_limit_min")) / 0.7
+                        second.value: Math.log(stellarium.getDoubleSetting("astro/size_limit_max")) / 0.7
+
+                        first.onValueChanged: {
+                            if (!sizeLimitRow.ready || first.value >= second.value)
+                                return
+                            stellarium.writeDoubleSetting("astro/size_limit_min", Math.exp(0.7 * first.value))
+                            stellarium.updateSkyView()
+                        }
+                        second.onValueChanged: {
+                            if (!sizeLimitRow.ready || second.value <= first.value)
+                                return
+                            stellarium.writeDoubleSetting("astro/size_limit_max", Math.exp(0.7 * second.value))
+                            stellarium.updateSkyView()
+                        }
+                    }
                 }
-                second.onValueChanged: {
-                    stellarium.writeDoubleSetting("astro/size_limit_max", Math.exp(0.7*second.value))
-                    stellarium.updateSkyView()
+            }
+
+            StelSectionHeader {
+                title: qsTr("Catalogs")
+            }
+
+            GridLayout {
+                width: parent.width
+                columns: viewdso.width >= 360 * rootStyle.scale ? 3 : 2
+                columnSpacing: 0
+                rowSpacing: 0
+
+                Repeater {
+                    model: ListModel {
+                        ListElement { label: "M"; setting: "dso_catalog_filters/flag_show_m" }
+                        ListElement { label: "C"; setting: "dso_catalog_filters/flag_show_c" }
+                        ListElement { label: "NGC"; setting: "dso_catalog_filters/flag_show_ngc" }
+                        ListElement { label: "IC"; setting: "dso_catalog_filters/flag_show_ic" }
+                        ListElement { label: "B"; setting: "dso_catalog_filters/flag_show_b" }
+                        ListElement { label: "Sh2"; setting: "dso_catalog_filters/flag_show_sh2" }
+                        ListElement { label: "vdB"; setting: "dso_catalog_filters/flag_show_vdb" }
+                        ListElement { label: "RCW"; setting: "dso_catalog_filters/flag_show_rcw" }
+                        ListElement { label: "LDN"; setting: "dso_catalog_filters/flag_show_ldn" }
+                        ListElement { label: "LBN"; setting: "dso_catalog_filters/flag_show_lbn" }
+                        ListElement { label: "Cr"; setting: "dso_catalog_filters/flag_show_cr" }
+                        ListElement { label: "Mel"; setting: "dso_catalog_filters/flag_show_mel" }
+                        ListElement { label: "PGC"; setting: "dso_catalog_filters/flag_show_pgc" }
+                        ListElement { label: "UGC"; setting: "dso_catalog_filters/flag_show_ugc" }
+                        ListElement { label: "Ced"; setting: "dso_catalog_filters/flag_show_ced" }
+                        ListElement { label: "Arp"; setting: "dso_catalog_filters/flag_show_arp" }
+                        ListElement { label: "VV"; setting: "dso_catalog_filters/flag_show_vv" }
+                        ListElement { label: "PK"; setting: "dso_catalog_filters/flag_show_pk" }
+                        ListElement { label: "PN G"; setting: "dso_catalog_filters/flag_show_png" }
+                        ListElement { label: "SNR G"; setting: "dso_catalog_filters/flag_show_snrg" }
+                        ListElement { label: "ACO"; setting: "dso_catalog_filters/flag_show_aco" }
+                        ListElement { label: "HCG"; setting: "dso_catalog_filters/flag_show_hcg" }
+                        ListElement { label: "ESO"; setting: "dso_catalog_filters/flag_show_eso" }
+                        ListElement { label: "vdBH"; setting: "dso_catalog_filters/flag_show_vdbh" }
+                        ListElement { label: "DWB"; setting: "dso_catalog_filters/flag_show_dwb" }
+                        ListElement { label: "Tr"; setting: "dso_catalog_filters/flag_show_tr" }
+                        ListElement { label: "St"; setting: "dso_catalog_filters/flag_show_st" }
+                        ListElement { label: "Ru"; setting: "dso_catalog_filters/flag_show_ru" }
+                        ListElement { label: "vdB-Ha"; setting: "dso_catalog_filters/flag_show_vdbha" }
+                        ListElement { label: qsTr("Other"); setting: "dso_catalog_filters/flag_show_other" }
+                        ListElement { label: qsTr("Observed"); setting: "dso_catalog_filters/flag_show_observed" }
+                        ListElement { label: qsTr("Observing"); setting: "dso_catalog_filters/flag_show_observing" }
+                    }
+
+                    delegate: StelSettingCheck {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        label: model.label
+                        setting: model.setting
+                    }
                 }
-                Layout.columnSpan:4
+            }
+
+            StelSectionHeader {
+                title: qsTr("Object types")
+            }
+
+            StelSettingCheck {
+                id: typeFilterCheck
+                width: parent.width
+                label: qsTr("Use type filter")
+                setting: "astro/flag_use_type_filter"
+            }
+
+            Column {
+                width: parent.width
+                enabled: typeFilterCheck.checked
+                opacity: enabled ? 1 : 0.5
+
+                Repeater {
+                    model: ListModel {
+                        ListElement { label: qsTr("Galaxies"); setting: "dso_type_filters/flag_show_galaxies" }
+                        ListElement { label: qsTr("Active galaxies"); setting: "dso_type_filters/flag_show_active_galaxies" }
+                        ListElement { label: qsTr("Interacting galaxies"); setting: "dso_type_filters/flag_show_interacting_galaxies" }
+                        ListElement { label: qsTr("Open clusters"); setting: "dso_type_filters/flag_show_open_clusters" }
+                        ListElement { label: qsTr("Globular clusters"); setting: "dso_type_filters/flag_show_globular_clusters" }
+                        ListElement { label: qsTr("Bright nebulae"); setting: "dso_type_filters/flag_show_bright_nebulae" }
+                        ListElement { label: qsTr("Dark nebulae"); setting: "dso_type_filters/flag_show_dark_nebulae" }
+                        ListElement { label: qsTr("Planetary nebulae"); setting: "dso_type_filters/flag_show_planetary_nebulae" }
+                        ListElement { label: qsTr("Hydrogen regions"); setting: "dso_type_filters/flag_show_hydrogen_regions" }
+                        ListElement { label: qsTr("Supernova remnants"); setting: "dso_type_filters/flag_show_supernova_remnants" }
+                        ListElement { label: qsTr("Galaxy clusters"); setting: "dso_type_filters/flag_show_galaxy_clusters" }
+                        ListElement { label: qsTr("Other"); setting: "dso_type_filters/flag_show_other" }
+                    }
+
+                    delegate: StelSettingCheck {
+                        width: parent.width
+                        label: model.label
+                        setting: model.setting
+                    }
+                }
+            }
+
+            StelSectionHeader {
+                title: qsTr("Labels and outlines")
+            }
+
+            Column {
+                width: parent.width
+
+                Repeater {
+                    model: ListModel {
+                        ListElement { label: qsTr("Proportional hints"); setting: "astro/flag_nebula_hints_proportional" }
+                        ListElement { label: qsTr("Outlines"); setting: "astro/flag_dso_outlines_usage" }
+                        ListElement { label: qsTr("Additional names"); setting: "astro/flag_dso_additional_names" }
+                        ListElement { label: qsTr("Use designations as labels"); setting: "astro/flag_dso_designation_usage" }
+                        ListElement { label: qsTr("Use surface brightness"); setting: "astro/flag_surface_brightness_usage" }
+                    }
+
+                    delegate: StelSettingCheck {
+                        width: parent.width
+                        label: model.label
+                        setting: model.setting
+                    }
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: rootStyle.margin
             }
         }
-
-
-
-        GridLayout {
-                  id:dsolistview;
-                  columns: 4
-                  y:dsoLimitview.height+dsoLimitview.y
-
-                  Text{
-                      text:""
-                      Layout.columnSpan: parent.columns
-                  }
-
-                  CheckBox {id:chM
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_m")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_m", chM.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("M")
-                  contentItem: Text {
-                      text: "   "+qsTr("M")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chC
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_c")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_c", chC.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("C")
-                  contentItem: Text {
-                      text: "   "+qsTr("C")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chNGC
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_ngc")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_ngc", chNGC.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("NGC")
-                  contentItem: Text {
-                      text: "   "+qsTr("NGC")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chIC
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_ic")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_ic", chIC.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("IC")
-                  contentItem: Text {
-                      text: "   "+qsTr("IC")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chB
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_b")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_b", chB.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("B")
-                  contentItem: Text {
-                      text: "   "+qsTr("B")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chSh2
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_sh2")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_sh2", chSh2.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("Sh2")
-                  contentItem: Text {
-                      text: "   "+qsTr("Sh2")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chvdB
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_vdb")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_vdb", chvdB.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("vdB")
-                  contentItem: Text {
-                      text: "   "+qsTr("vdB")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chRCW
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_rcw")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_rcw", chRCW.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("RCW")
-                  contentItem: Text {
-                      text: "   "+qsTr("RCW")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chLDN
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_ldn")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_ldn", chLDN.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("LDN")
-                  contentItem: Text {
-                      text: "   "+qsTr("LDN")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chLBN
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_lbn")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_lbn", chLBN.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("LBN")
-                  contentItem: Text {
-                      text: "   "+qsTr("LBN")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chCr
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_cr")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_cr", chCr.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("Cr")
-                  contentItem: Text {
-                      text: "   "+qsTr("Cr")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chMel
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_mel")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_mel", chMel.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("Mel")
-                  contentItem: Text {
-                      text: "   "+qsTr("Mel")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chPGC
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_pgc")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_pgc", chPGC.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("PGC")
-                  contentItem: Text {
-                      text: "   "+qsTr("PGC")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chUGC
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_ugc")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_ugc", chUGC.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("UGC")
-                  contentItem: Text {
-                      text: "   "+qsTr("UGC")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chCed
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_ced")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_ced", chCed.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("Ced")
-                  contentItem: Text {
-                      text: "   "+qsTr("Ced")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chArp
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_arp")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_arp", chArp.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("Arp")
-                  contentItem: Text {
-                      text: "   "+qsTr("Arp")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chVV
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_vv")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_vv", chVV.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("VV")
-                  contentItem: Text {
-                      text: "   "+qsTr("VV")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chPK
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_pk")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_pk", chPK.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("PK")
-                  contentItem: Text {
-                      text: "   "+qsTr("PK")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chPNG
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_png")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_png", chPNG.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("PN G")
-                  contentItem: Text {
-                      text: "   "+qsTr("PN G")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chSNRG
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_snrg")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_snrg", chSNRG.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("SNR G")
-                  contentItem: Text {
-                      text: "   "+qsTr("SNR G")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chACO
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_aco")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_aco", chACO.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("ACO")
-                  contentItem: Text {
-                      text: "   "+qsTr("ACO")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chHCG
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_hcg")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_hcg", chHCG.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("HCG")
-                  contentItem: Text {
-                      text: "   "+qsTr("HCG")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chESO
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_eso")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_eso", chESO.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("ESO")
-                  contentItem: Text {
-                      text: "   "+qsTr("ESO")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chvdBH
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_vdbh")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_vdbh", chvdBH.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("vdBH")
-                  contentItem: Text {
-                      text: "   "+qsTr("vdBH")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chDWB
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_dwb")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_dwb", chDWB.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("DWB")
-                  contentItem: Text {
-                      text: "   "+qsTr("DWB")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chTr
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_tr")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_tr", chTr.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("Tr")
-                  contentItem: Text {
-                      text: "   "+qsTr("Tr")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chSt
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_st")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_st", chSt.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("St")
-                  contentItem: Text {
-                      text: "   "+qsTr("St")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chRu
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_ru")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_ru", chRu.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("Ru")
-                  contentItem: Text {
-                      text: "   "+qsTr("Ru")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chvdBHa
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_vdbha")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_vdbha", chvdBHa.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("vdB-Ha")
-                  contentItem: Text {
-                      text: "   "+qsTr("vdB-Ha")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chOther
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_other")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_other", chOther.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("Other")
-                  contentItem: Text {
-                      text: "   "+qsTr("Other")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chObserved
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_observed")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_observed", chObserved.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("Observed")
-                  contentItem: Text {
-                      text: "   "+qsTr("Observed")
-                      color: "grey"
-                  }}
-                  CheckBox {id:chObserving
-                  checked: stellarium.getboolSetting("dso_catalog_filters/flag_show_observing")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_catalog_filters/flag_show_observing", chObserving.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("Observing")
-                  contentItem: Text {
-                      text: "   "+qsTr("Observing")
-                      color: "grey"
-                  }}
-              }
-
-
-        GridLayout {
-                  id:dsotypeview;
-                  columns: 2
-                  y:dsolistview.height+dsolistview.y
-
-
-                  Text{
-                      text:""
-                      Layout.columnSpan: parent.columns
-                  }
-
-                  CheckBox {id:chDSOTypeFilter
-                  checked: stellarium.getboolSetting("astro/flag_use_type_filter")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("astro/flag_use_type_filter", chDSOTypeFilter.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("Type Filter")
-                  contentItem: Text {
-                      text: "   "+qsTr("Type Filter")
-                      color: "grey"
-                  }}
-
-                  CheckBox {id:ch_galaxies
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_galaxies")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_galaxies", ch_galaxies.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("galaxies")
-                  contentItem: Text {
-                      text: "   "+qsTr("galaxies")
-                      color: "grey"
-                  }}
-                  CheckBox {id:ch_active_galaxies
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_active_galaxies")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_active_galaxies", ch_active_galaxies.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("active galaxies")
-                  contentItem: Text {
-                      text: "   "+qsTr("active galaxies")
-                      color: "grey"
-                  }}
-                  CheckBox {id:ch_interacting_galaxies
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_interacting_galaxies")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_interacting_galaxies", ch_interacting_galaxies.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("interacting galaxies")
-                  contentItem: Text {
-                      text: "   "+qsTr("interacting galaxies")
-                      color: "grey"
-                  }}
-                  CheckBox {id:ch_open_clusters
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_open_clusters")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_open_clusters", ch_open_clusters.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("open clusters")
-                  contentItem: Text {
-                      text: "   "+qsTr("open clusters")
-                      color: "grey"
-                  }}
-                  CheckBox {id:ch_globular_clusters
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_globular_clusters")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_globular_clusters", ch_globular_clusters.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("globular clusters")
-                  contentItem: Text {
-                      text: "   "+qsTr("globular clusters")
-                      color: "grey"
-                  }}
-                  CheckBox {id:ch_bright_nebulae
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_bright_nebulae")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_bright_nebulae", ch_bright_nebulae.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("bright nebulae")
-                  contentItem: Text {
-                      text: "   "+qsTr("bright nebulae")
-                      color: "grey"
-                  }}
-                  CheckBox {id:ch_dark_nebulae
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_dark_nebulae")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_dark_nebulae", ch_dark_nebulae.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("dark nebulae")
-                  contentItem: Text {
-                      text: "   "+qsTr("dark nebulae")
-                      color: "grey"
-                  }}
-                  CheckBox {id:ch_planetary_nebulae
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_planetary_nebulae")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_planetary_nebulae", ch_planetary_nebulae.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("planetary nebulae")
-                  contentItem: Text {
-                      text: "   "+qsTr("planetary nebulae")
-                      color: "grey"
-                  }}
-                  CheckBox {id:ch_hydrogen_regions
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_hydrogen_regions")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_hydrogen_regions", ch_hydrogen_regions.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("hydrogen regions")
-                  contentItem: Text {
-                      text: "   "+qsTr("hydrogen regions")
-                      color: "grey"
-                  }}
-                  CheckBox {id:ch_supernova_remnants
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_supernova_remnants")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_supernova_remnants", ch_supernova_remnants.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("supernova remnants")
-                  contentItem: Text {
-                      text: "   "+qsTr("supernova remnants")
-                      color: "grey"
-                  }}
-                  CheckBox {id:ch_galaxy_clusters
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_galaxy_clusters")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_galaxy_clusters", ch_galaxy_clusters.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("galaxy clusters")
-                  contentItem: Text {
-                      text: "   "+qsTr("galaxy clusters")
-                      color: "grey"
-                  }}
-                  CheckBox {id:ch_other
-                  checked: stellarium.getboolSetting("dso_type_filters/flag_show_other")
-                  onCheckedChanged: {
-                  stellarium.writeSetting("dso_type_filters/flag_show_other", ch_other.checked)
-                  stellarium.updateSkyView()}
-                  text: "   "+qsTr("other")
-                  contentItem: Text {
-                      text: "   "+qsTr("other")
-                      color: "grey"
-                  }}
-        }
-
-
-
-        GridLayout {
-                  id:dsoAdvView;
-                  columns: 1
-                  y:dsotypeview.height+dsotypeview.y
-
-                  Text{
-                      text:""
-                      Layout.columnSpan: parent.columns
-                  }
-
-                  CheckBox{
-                      id:chHintsProportional
-                      checked: stellarium.getboolSetting("astro/flag_nebula_hints_proportional")
-                      onCheckedChanged: {
-                      stellarium.writeSetting("astro/flag_nebula_hints_proportional", checked)
-                      stellarium.updateSkyView()}
-                      text: "   "+qsTr("Use proportional hints")
-                      contentItem: Text {
-                          text: "   "+qsTr("Use proportional hints")
-                          color: "grey"
-                      }
-                  }
-                  CheckBox{
-                      id:chFlagOutlines
-                      checked: stellarium.getboolSetting("astro/flag_dso_outlines_usage")
-                      onCheckedChanged: {
-                      stellarium.writeSetting("astro/flag_dso_outlines_usage", checked)
-                      stellarium.updateSkyView()}
-                      text: "   "+qsTr("outlines for dso")
-                      contentItem: Text {
-                          text: "   "+qsTr("outlines for dso")
-                          color: "grey"
-                      }
-                  }
-                  CheckBox{
-                      id:chFlagAdditionalNames
-                      checked: stellarium.getboolSetting("astro/flag_dso_additional_names")
-                      onCheckedChanged: {
-                      stellarium.writeSetting("astro/flag_dso_additional_names", checked)
-                      stellarium.updateSkyView()}
-                      text: "   "+qsTr("Use additional names of DSO")
-                      contentItem: Text {
-                          text: "   "+qsTr("Use additional names of DSO")
-                          color: "grey"
-                      }
-                  }
-                  CheckBox{
-                      id:chDesignationUsage
-                      checked: stellarium.getboolSetting("astro/flag_dso_designation_usage")
-                      onCheckedChanged: {
-                      stellarium.writeSetting("astro/flag_dso_designation_usage", checked)
-                      stellarium.updateSkyView()}
-                      text: "   "+qsTr("Use designations for screen labels")
-                      contentItem: Text {
-                          text: "   "+qsTr("Use designations for screen labels")
-                          color: "grey"
-                      }
-                  }
-                  CheckBox{
-                      id:chFlagSurfaceBrightnessUsage
-                      checked: stellarium.getboolSetting("astro/flag_surface_brightness_usage")
-                      onCheckedChanged: {
-                      stellarium.writeSetting("astro/flag_surface_brightness_usage", checked)
-                      stellarium.updateSkyView()}
-                      text: "   "+qsTr("Use surface brightness")
-                      contentItem: Text {
-                          text: "   "+qsTr("Use surface brightness")
-                          color: "grey"
-                      }
-                  }
-        }
-
     }
 }
