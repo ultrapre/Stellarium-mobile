@@ -43,6 +43,7 @@
 
 #include "ToastMgr.hpp"
 #include "Oculars.hpp"
+#include "AngleMeasure.hpp"
 
 #include "StelProgressController.hpp"
 #include "StelModuleMgr.hpp"
@@ -464,6 +465,11 @@ void StelApp::init(QSettings* conf)
     occu->init();
     getModuleMgr().registerModule(occu);
 #endif
+
+	// Angle measure tool (mobile port of the desktop plug-in).
+	AngleMeasure* angleMeasure = new AngleMeasure();
+	angleMeasure->init();
+	getModuleMgr().registerModule(angleMeasure);
 
 
 	skyCultureMgr->init();
