@@ -19,6 +19,7 @@
 
 #include "config.h"
 #include <QDateTime>
+#include <QVariantList>
 #include <QVariantMap>
 #include <QQuickFramebufferObject>
 
@@ -123,6 +124,36 @@ public:
     Q_INVOKABLE void updateSkyView();
     Q_INVOKABLE bool getboolSetting(const QString key);
     Q_INVOKABLE double getDoubleSetting(const QString key);
+    Q_INVOKABLE QString getStringSetting(const QString key);
+    Q_INVOKABLE void setNebulaMagnitudeLimit(bool enabled, double limit);
+
+	// Observability report for the selected object (rise/set/transit, alt/az...).
+	Q_INVOKABLE QVariantMap getObservability() const;
+
+	// AstroCalc: visibility report for the solar system bodies (and the
+	// selected object when it is not a planet).
+	Q_INVOKABLE QVariantList getAstroCalc() const;
+
+	// Satellite passes over the next hours for one catalog group.
+	Q_INVOKABLE QStringList getSatelliteGroups() const;
+	Q_INVOKABLE QVariantList getSatellitePasses(const QString& group, int hours,
+		double minAltitude, int maxCount) const;
+
+	// Altitude of the selected object sampled over the next hours.
+	Q_INVOKABLE QVariantList getAltitudeCurve(int hours, int samples) const;
+
+	// Daily almanac for the current location: sun/moon rise, transit and set,
+	// twilight times, day/night length and the moon phase.
+	Q_INVOKABLE QVariantMap getAlmanac() const;
+
+	// Observing-list editing helpers.
+	Q_INVOKABLE QString getObservingListPath() const;
+	Q_INVOKABLE QVariantList getObservingListEntries() const;
+	Q_INVOKABLE bool addSelectedObjectToObservingList();
+	Q_INVOKABLE bool removeObservingListEntry(int index);
+	Q_INVOKABLE bool toggleObservingEntryObserved(int index);
+	Q_INVOKABLE bool clearObservingList();
+	Q_INVOKABLE bool applyObservingList();
 
 	Q_INVOKABLE QStringList search(const QString& name);
 	Q_INVOKABLE void gotoObject(const QString& objectName);
@@ -153,10 +184,6 @@ public:
 	void setMilkyWayBrightness(int value);
 	int getLinesThickness() const;
 	void setLinesThickness(int value);
-	// Daily almanac for the current location: sun/moon rise, transit and set,
-	// twilight times, day/night length and the moon phase.
-	Q_INVOKABLE QVariantMap getAlmanac() const;
-
 	Q_INVOKABLE void resetSettings();
 
 protected:

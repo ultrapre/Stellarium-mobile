@@ -25,6 +25,7 @@
 #include "StelMainView.hpp"
 #include "StelApp.hpp"
 #include "StelCore.hpp"
+#include "StelSkyDrawer.hpp"
 #include "StelIniParser.hpp"
 #include "ConstellationMgr.hpp"
 #include "SolarSystem.hpp"
@@ -40,6 +41,10 @@
 #include "SimbadSearcher.hpp"
 
 #include "NebulaMgr.hpp"
+#include "Nebula.hpp"
+#include "Satellites.hpp"
+#include "Satellite.hpp"
+#include "Planet.hpp"
 
 #ifdef Q_OS_ANDROID
 #include "StelAndroid.hpp"
@@ -50,7 +55,99 @@
 #include <QSettings>
 #include <QVector>
 #include <QFileInfo>
+#include <QFile>
+#include <QTextStream>
 #include <QDir>
+#include <algorithm>
+#include <cmath>
+
+namespace
+{
+bool isObservingEntryLine(const QString& raw)
+{
+	const QString trimmed = raw.trimmed();
+	return !trimmed.isEmpty() && !trimmed.startsWith('#')
+		&& !trimmed.startsWith(';') && !trimmed.startsWith("//");
+}
+
+QString observingEntryText(const QString& raw)
+{
+	const int tab = raw.indexOf('\t');
+	return (tab < 0 ? raw : raw.left(tab)).trimmed();
+}
+
+QStringList readObservingLines(const QString& path)
+{
+	QFile file(path);
+	if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+		return QStringList();
+	QString content = QString::fromUtf8(file.readAll());
+	file.close();
+	QStringList lines = content.split('\n');
+	for (QString& line : lines)
+	{
+		if (line.endsWith('\r'))
+			line.chop(1);
+	}
+	return lines;
+}
+
+bool writeObservingLines(const QString& path, const QStringList& lines)
+{
+	QFile file(path);
+	if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+		return false;
+	QTextStream out(&file);
+	out.setCodec("UTF-8");
+	for (int i = 0; i < lines.size(); ++i)
+	{
+		out << lines.at(i);
+		if (i + 1 < lines.size())
+			out << "\n";
+	}
+	out.flush();
+	file.close();
+	return true;
+}
+
+// Catalog number prefixes matching the indices used by NebulaMgr::getDSOCatNum().
+QString catalogPrefixFromType(int type)
+{
+	switch (type)
+	{
+		case 16: return QStringLiteral("NGC");
+		case 17: return QStringLiteral("IC");
+		case 18: return QStringLiteral("M");
+		case 19: return QStringLiteral("C");
+		case 20: return QStringLiteral("B");
+		case 21: return QStringLiteral("Sh");
+		case 22: return QStringLiteral("vdB");
+		case 23: return QStringLiteral("RCW");
+		case 24: return QStringLiteral("LDN");
+		case 25: return QStringLiteral("LBN");
+		case 26: return QStringLiteral("Cr");
+		case 27: return QStringLiteral("Mel");
+		case 28: return QStringLiteral("PGC");
+		case 29: return QStringLiteral("UGC");
+		case 30: return QStringLiteral("Ced");
+		case 31: return QStringLiteral("Arp");
+		case 32: return QStringLiteral("VV");
+		case 33: return QStringLiteral("PK");
+		case 34: return QStringLiteral("PNG");
+		case 35: return QStringLiteral("SNRG");
+		case 36: return QStringLiteral("ACO");
+		case 37: return QStringLiteral("HCG");
+		case 38: return QStringLiteral("ESO");
+		case 39: return QStringLiteral("vdBH");
+		case 40: return QStringLiteral("DWB");
+		case 41: return QStringLiteral("Tr");
+		case 42: return QStringLiteral("St");
+		case 43: return QStringLiteral("Ru");
+		case 44: return QStringLiteral("vdBHa");
+		default: return QString();
+	}
+}
+}
 
 // Qml Renderer that render the sky in the stellarium item.
 class SkyRenderer : public QQuickFramebufferObject::Renderer
@@ -556,6 +653,7 @@ void StelQuickStelItem::cycleProjection(int delta)
 
 	emit projectionChanged();
 }
+
 bool StelQuickStelItem::isEquationOfTimeEnabled() const
 {
 	QSettings* conf = StelApp::getInstance().getSettings();
@@ -610,6 +708,7 @@ QString StelQuickStelItem::getEquationOfTimeText() const
 	}
 	return QString("%1%2m %3s").arg(sign).arg(minutes).arg(seconds, 2, 10, QLatin1Char('0'));
 }
+
 bool StelQuickStelItem::isPointerCoordinatesEnabled() const
 {
 	QSettings* conf = StelApp::getInstance().getSettings();
@@ -658,6 +757,7 @@ QString StelQuickStelItem::getPointerCoordinatesText() const
 		.arg(StelUtils::radToDmsStr(azimuth, true))
 		.arg(StelUtils::radToDmsStr(altitude, true));
 }
+
 void StelQuickStelItem::updateSkyView()
 {
     qDebug()<<"GETSTELMODULE(NebulaMgr)->updateCatalogShow()";
@@ -682,204 +782,410 @@ double StelQuickStelItem::getDoubleSetting(const QString key)
     return conf->value(key,0.0).toDouble();
 }
 
-QStringList StelQuickStelItem::search(const QString& text)
+QString StelQuickStelItem::getStringSetting(const QString key)
 {
-	QStringList ret;
-	QString trimmedText = text.trimmed().toLower();
-	if (trimmedText.isEmpty())
-		return ret;
-	StelObjectMgr* objectMgr = GETSTELMODULE(StelObjectMgr);
-	ret += objectMgr->listMatchingObjectsI18n(trimmedText, 5);
-	ret += objectMgr->listMatchingObjects(trimmedText, 5);
-	ret.removeDuplicates();
-	return ret;
+    QSettings* conf = StelApp::getInstance().getSettings();
+    return conf->value(key).toString();
 }
 
-void StelQuickStelItem::gotoObject(const QString& objectName)
+void StelQuickStelItem::setNebulaMagnitudeLimit(bool enabled, double limit)
 {
-	StelMovementMgr* mvmgr = GETSTELMODULE(StelMovementMgr);
-	StelObjectMgr* objectMgr = GETSTELMODULE(StelObjectMgr);
-	if (objectName.isEmpty()) return;
-	if (!(objectMgr->findAndSelectI18n(objectName) || objectMgr->findAndSelect(objectName)))
-		return;
-	const QList<StelObjectP> newSelected = objectMgr->getSelectedObject();
-	if (newSelected.empty())
-		return;
-	// Can't point to home planet
-	if (newSelected[0]->getEnglishName() != StelApp::getInstance().getCore()->getCurrentLocation().planetName)
+    StelSkyDrawer* drawer = StelApp::getInstance().getCore()->getSkyDrawer();
+    drawer->setFlagNebulaMagnitudeLimit(enabled);
+    drawer->setCustomNebulaMagnitudeLimit(limit);
+    writeSetting("astro/flag_nebula_magnitude_limit", enabled);
+    writeDoubleSetting("astro/nebula_magnitude_limit", limit);
+}
+
+namespace
+{
+// Build the observability report for one object. Shared by the InfoPanel report
+// and the AstroCalc list so both always agree on rise/set/transit values.
+QVariantMap buildObjectReport(const StelObject* object, StelCore* core)
+{
+	QVariantMap result;
+	if (object == Q_NULLPTR || core == Q_NULLPTR)
+		return result;
+
+	const double jdTT = core->getJDay();
+	const double jdUT = jdTT - core->computeDeltaT(jdTT) / 86400.0;
+	const StelLocation& location = core->getCurrentLocation();
+	const double latRad = location.latitude * M_PI / 180.0;
+
+	Vec3d equPos = object->getEquinoxEquatorialPos(core);
+	equPos.normalize();
+	const double decRad = std::asin(qBound(-1.0, equPos[2], 1.0));
+	double raHours = std::atan2(equPos[1], equPos[0]) * 12.0 / M_PI;
+	if (raHours < 0.0)
+		raHours += 24.0;
+
+	// Local sidereal time (degrees).
+	SolarSystem* solarSystem = GETSTELMODULE(SolarSystem);
+	PlanetP earth = solarSystem ? solarSystem->getEarth() : PlanetP();
+	double lstDeg = earth.isNull() ? 0.0
+		: earth->getSiderealTime(jdUT, jdTT) + location.longitude;
+	lstDeg = std::fmod(lstDeg, 360.0);
+	if (lstDeg < 0.0)
+		lstDeg += 360.0;
+
+	double hourAngleDeg = lstDeg - raHours * 15.0;
+	while (hourAngleDeg > 180.0) hourAngleDeg -= 360.0;
+	while (hourAngleDeg < -180.0) hourAngleDeg += 360.0;
+	const double hourAngleHours = hourAngleDeg / 15.0;
+	// Sidereal hours are slightly shorter than solar hours.
+	const double siderealRate = 1.00273790935;
+
+	// Hour angle at the geometric horizon (altitude 0).
+	const double sinLat = std::sin(latRad);
+	const double cosLat = std::cos(latRad);
+	const double sinDec = std::sin(decRad);
+	const double cosDec = std::cos(decRad);
+	const double denom = cosLat * cosDec;
+	const double numer = -sinLat * sinDec;
+	bool circumpolar = false;
+	bool neverRises = false;
+	double horizonHourAngle = 0.0;
+	if (qAbs(denom) < 1e-9)
 	{
-		mvmgr->moveToJ2000(newSelected[0]->getEquinoxEquatorialPos(StelApp::getInstance().getCore()),mvmgr->getAutoMoveDuration());
-		mvmgr->setFlagTracking(true);
+		const bool alwaysAbove = sinLat * sinDec >= 0.0;
+		circumpolar = alwaysAbove;
+		neverRises = !alwaysAbove;
 	}
 	else
 	{
-		GETSTELMODULE(StelObjectMgr)->unSelect();
-	}
-}
-
-void StelQuickStelItem::simbadSearch(const QString& name)
-{
-	if (simbadReply)
-	{
-		disconnect(simbadReply, SIGNAL(statusChanged()), this, SLOT(onSimbadStatusChanged()));
-		simbadReply->deleteLater();
-		simbadReply = NULL;
+		const double cosH0 = numer / denom;
+		if (cosH0 <= -1.0)
+			circumpolar = true;
+		else if (cosH0 >= 1.0)
+			neverRises = true;
+		else
+			horizonHourAngle = std::acos(cosH0) * 12.0 / M_PI;
 	}
 
-	const QString trimmed = name.trimmed();
-	if (trimmed.isEmpty())
+	auto wrapHours = [](double hours) {
+		hours = std::fmod(hours, 24.0);
+		if (hours < 0.0)
+			hours += 24.0;
+		return hours;
+	};
+	auto localTime = [jdUT](double deltaHours) {
+		return StelApp::getInstance().getLocaleMgr()
+			.getPrintableTimeLocal(jdUT + deltaHours / 24.0);
+	};
+
+	const double transitIn = wrapHours(-hourAngleHours / siderealRate);
+	result["transitTime"] = localTime(transitIn);
+	result["transitIn"] = transitIn;
+
+	if (!circumpolar && !neverRises)
 	{
-		simbadResults.clear();
-		simbadStatus.clear();
-		emit simbadResultsChanged();
-		emit simbadStatusChanged();
-		return;
+		const double riseIn = wrapHours((-horizonHourAngle - hourAngleHours) / siderealRate);
+		const double setIn = wrapHours((horizonHourAngle - hourAngleHours) / siderealRate);
+		result["riseTime"] = localTime(riseIn);
+		result["setTime"] = localTime(setIn);
+		result["riseIn"] = riseIn;
+		result["setIn"] = setIn;
 	}
 
-	QSettings* conf = StelApp::getInstance().getSettings();
-	const QString serverUrl = conf->value("search/simbad_server_url", "http://simbad.u-strasbg.fr/").toString();
-	simbadResults.clear();
-	simbadStatus = "Querying";
-	emit simbadResultsChanged();
-	emit simbadStatusChanged();
+	// Current altitude/azimuth.
+	double azRad = 0.0;
+	double altRad = 0.0;
+	StelUtils::rectToSphe(&azRad, &altRad, object->getAltAzPosGeometric(core));
+	double azimuth = 3.0 * M_PI - azRad;
+	if (azimuth > 2.0 * M_PI)
+		azimuth -= 2.0 * M_PI;
+	azimuth = azimuth * 180.0 / M_PI;
+	if (azimuth < 0.0)
+		azimuth += 360.0;
+	Vec3d apparent = object->getAltAzPosApparent(core);
+	apparent.normalize();
+	const double altitude = std::asin(qBound(-1.0, apparent[2], 1.0)) * 180.0 / M_PI;
 
-	simbadReply = simbadSearcher->lookup(serverUrl, trimmed, 5, 0);
-	connect(simbadReply, SIGNAL(statusChanged()), this, SLOT(onSimbadStatusChanged()));
-}
-
-void StelQuickStelItem::onSimbadStatusChanged()
-{
-	if (!simbadReply)
-		return;
-
-	const SimbadLookupReply::SimbadLookupStatus status = simbadReply->getCurrentStatus();
-	if (status == SimbadLookupReply::SimbadLookupFinished)
+	// Sun altitude to describe the darkness of the sky.
+	double sunAltitude = 90.0;
+	PlanetP sun = solarSystem ? solarSystem->getSun() : PlanetP();
+	if (!sun.isNull())
 	{
-		const QMap<QString, Vec3d> results = simbadReply->getResults();
-		simbadResults.clear();
-		for (QMap<QString, Vec3d>::const_iterator it = results.constBegin(); it != results.constEnd(); ++it)
+		Vec3d sunPos = sun->getAltAzPosApparent(core);
+		sunPos.normalize();
+		sunAltitude = std::asin(qBound(-1.0, sunPos[2], 1.0)) * 180.0 / M_PI;
+	}
+
+	QString darkness = "night";
+	if (sunAltitude > 0.0)
+		darkness = "day";
+	else if (sunAltitude > -6.0)
+		darkness = "civil";
+	else if (sunAltitude > -12.0)
+		darkness = "nautical";
+	else if (sunAltitude > -18.0)
+		darkness = "astronomical";
+
+	const double decDeg = decRad * 180.0 / M_PI;
+	const double maxAltitude = 90.0 - qAbs(location.latitude - decDeg);
+
+	result["valid"] = true;
+	result["circumpolar"] = circumpolar;
+	result["neverRises"] = neverRises;
+	result["altitude"] = altitude;
+	result["azimuth"] = azimuth;
+	result["maxAltitude"] = maxAltitude;
+	result["sunAltitude"] = sunAltitude;
+	result["darkness"] = darkness;
+	result["aboveHorizon"] = altitude > 0.0;
+	result["visibleNow"] = altitude > 0.0 && sunAltitude < -6.0;
+	result["raHours"] = raHours;
+	result["decDeg"] = decDeg;
+
+	// Sample the next 12 hours (in 0.5 h steps) to find out whether the object
+	// can be seen tonight, and when. The sampling rotates the hour angle of the
+	// object and of the Sun at the sidereal rate, which is a good approximation
+	// over half a day.
+	PlanetP sunForSampling = solarSystem ? solarSystem->getSun() : PlanetP();
+	bool haveSun = !sunForSampling.isNull();
+	double sunRaHours = 0.0;
+	double sunDecRad = 0.0;
+	if (haveSun)
+	{
+		Vec3d sunEqu = sunForSampling->getEquinoxEquatorialPos(core);
+		sunEqu.normalize();
+		sunDecRad = std::asin(qBound(-1.0, sunEqu[2], 1.0));
+		sunRaHours = std::atan2(sunEqu[1], sunEqu[0]) * 12.0 / M_PI;
+		if (sunRaHours < 0.0)
+			sunRaHours += 24.0;
+	}
+	const double siderealDegPerHour = 15.04106864;
+	const double sinSunDec = std::sin(sunDecRad);
+	const double cosSunDec = std::cos(sunDecRad);
+
+	bool visibleTonight = false;
+	double firstVisible = 0.0;
+	double lastVisible = 0.0;
+	double bestAlt = -90.0;
+	double bestAltAny = -90.0;
+	for (double t = 0.0; t <= 12.0001; t += 0.5)
+	{
+		const double lst = lstDeg + t * siderealDegPerHour;
+		const double ha = (lst - raHours * 15.0) * M_PI / 180.0;
+		const double sinAlt = sinLat * sinDec + cosLat * cosDec * std::cos(ha);
+		const double alt = std::asin(qBound(-1.0, sinAlt, 1.0)) * 180.0 / M_PI;
+		bestAltAny = qMax(bestAltAny, alt);
+
+		double sampledSunAlt = 90.0;
+		if (haveSun)
 		{
-			const Vec3d& pos = it.value();
-			const double ra = std::atan2(pos[1], pos[0]);
-			const double dec = std::asin(std::max(-1.0, std::min(1.0, pos[2])));
-			QVariantMap entry;
-			entry["name"] = it.key();
-			entry["ra"] = ra * 12.0 / M_PI;
-			entry["dec"] = dec * 180.0 / M_PI;
-			simbadResults.append(entry);
+			const double sunHa = (lst - sunRaHours * 15.0) * M_PI / 180.0;
+			const double sinSunAlt = sinLat * sinSunDec + cosLat * cosSunDec * std::cos(sunHa);
+			sampledSunAlt = std::asin(qBound(-1.0, sinSunAlt, 1.0)) * 180.0 / M_PI;
 		}
-		simbadStatus = simbadReply->getCurrentStatusString();
+
+		if (alt > 0.0 && sampledSunAlt < -6.0)
+		{
+			if (!visibleTonight)
+			{
+				visibleTonight = true;
+				firstVisible = t;
+			}
+			lastVisible = t;
+			bestAlt = qMax(bestAlt, alt);
+		}
 	}
-	else if (status == SimbadLookupReply::SimbadLookupErrorOccured)
+
+	result["visibleTonight"] = visibleTonight;
+	result["bestAltTonight"] = (bestAlt > -90.0) ? bestAlt : bestAltAny;
+	result["tonightStart"] = visibleTonight ? localTime(firstVisible) : QString();
+	result["tonightEnd"] = visibleTonight ? localTime(lastVisible) : QString();
+	return result;
+}
+}
+
+QVariantMap StelQuickStelItem::getObservability() const
+{
+	const QList<StelObjectP> selected = GETSTELMODULE(StelObjectMgr)->getSelectedObject();
+	if (selected.isEmpty())
+		return QVariantMap();
+	return buildObjectReport(selected[0].data(), StelApp::getInstance().getCore());
+}
+
+QVariantList StelQuickStelItem::getAstroCalc() const
+{
+	QVariantList rows;
+	StelCore* core = StelApp::getInstance().getCore();
+	SolarSystem* solarSystem = GETSTELMODULE(SolarSystem);
+	if (solarSystem == Q_NULLPTR)
+		return rows;
+
+	const QStringList names = QStringList() << "Sun" << "Moon" << "Mercury"
+		<< "Venus" << "Mars" << "Jupiter" << "Saturn" << "Uranus" << "Neptune";
+	for (const QString& name : names)
 	{
-		simbadStatus = simbadReply->getErrorString();
+		PlanetP planet = solarSystem->searchByEnglishName(name);
+		if (planet.isNull())
+			continue;
+		QVariantMap row = buildObjectReport(planet.data(), core);
+		if (!row.value("valid").toBool())
+			continue;
+		row["name"] = planet->getNameI18n();
+		row["englishName"] = name;
+		row["type"] = planet->getType();
+		row["magnitude"] = planet->getVMagnitude(core);
+		rows.append(row);
 	}
 
-	emit simbadStatusChanged();
-	if (status == SimbadLookupReply::SimbadLookupFinished)
-		emit simbadResultsChanged();
-
-	if (status != SimbadLookupReply::SimbadLookupQuerying)
+	// Also list the currently selected object when it is not a solar system body.
+	const QList<StelObjectP> selected = GETSTELMODULE(StelObjectMgr)->getSelectedObject();
+	if (!selected.isEmpty())
 	{
-		disconnect(simbadReply, SIGNAL(statusChanged()), this, SLOT(onSimbadStatusChanged()));
-		simbadReply->deleteLater();
-		simbadReply = NULL;
+		StelObjectP object = selected[0];
+		if (dynamic_cast<Planet*>(object.data()) == Q_NULLPTR)
+		{
+			QVariantMap row = buildObjectReport(object.data(), core);
+			if (row.value("valid").toBool())
+			{
+				row["name"] = object->getNameI18n();
+				row["englishName"] = object->getEnglishName();
+				row["type"] = object->getType();
+				row["magnitude"] = object->getVMagnitude(core);
+				rows.append(row);
+			}
+		}
 	}
+
+	return rows;
 }
 
-void StelQuickStelItem::gotoRaDec(double raHours, double decDegrees)
+QStringList StelQuickStelItem::getSatelliteGroups() const
 {
-	StelMovementMgr* mvmgr = GETSTELMODULE(StelMovementMgr);
-	StelObjectMgr* objectMgr = GETSTELMODULE(StelObjectMgr);
-	objectMgr->unSelect();
+	QStringList groups;
+	Satellites* satellites = GETSTELMODULE(Satellites);
+	if (satellites == Q_NULLPTR)
+		return groups;
 
-	Vec3d pos;
-	StelUtils::spheToRect(raHours * M_PI / 12.0, decDegrees * M_PI / 180.0, pos);
-	mvmgr->moveToJ2000(pos, mvmgr->getAutoMoveDuration());
-}
-QString StelQuickStelItem::getModel() const
-{
-#ifdef Q_OS_ANDROID
-	return StelAndroid::getModel();
-#endif
-#ifdef Q_OS_IOS
-	return "iPhone";
-#endif
-	return "";
-}
-
-bool StelQuickStelItem::isDay() const
-{
-	const Vec3d& sunPos = GETSTELMODULE(SolarSystem)->getSun()->getAltAzPosApparent(StelApp::getInstance().getCore());
-	return sunPos[2] > -0.15;
-}
-
-bool StelQuickStelItem::isDesktop() const
-{
-#if defined Q_OS_ANDROID || defined Q_OS_IOS
-	return false;
-#else
-	return true;
-#endif
-}
-
-QString StelQuickStelItem::getGpsState() const
-{
-	switch (GETSTELMODULE(GPSMgr)->getState())
+	QStringList remaining = satellites->getGroupIdList();
+	const QStringList preferred = QStringList() << "visual" << "amateur" << "stations"
+		<< "weather" << "navigation" << "scientific" << "iridium";
+	for (const QString& group : preferred)
 	{
-		case GPSMgr::Disabled:
-			return "Disabled";
-		case GPSMgr::Searching:
-			return "Searching";
-		case GPSMgr::Found:
-			return "Found";
-		case GPSMgr::Unsupported:
-			return "Unsupported";
-		default:
-			return "";
+		if (remaining.removeAll(group) > 0)
+			groups.append(group);
 	}
+	groups.append(remaining);
+	return groups;
 }
 
-int StelQuickStelItem::getLightPollution() const
+QVariantList StelQuickStelItem::getSatellitePasses(const QString& group, int hours,
+	double minAltitude, int maxCount) const
 {
-	return StelApp::getInstance().getCore()->getSkyDrawer()->getBortleScale();
+	QVariantList result;
+	Satellites* satellites = GETSTELMODULE(Satellites);
+	if (satellites == Q_NULLPTR)
+		return result;
+
+	StelCore* core = StelApp::getInstance().getCore();
+	const double jdTT = core->getJDay();
+	const double jdUT = jdTT - core->computeDeltaT(jdTT) / 86400.0;
+
+	hours = qBound(1, hours, 72);
+	minAltitude = qBound(0.0, minAltitude, 80.0);
+	maxCount = qBound(1, maxCount, 100);
+
+	const QHash<QString, QString> list = satellites->getSatellites(group, Satellites::Both);
+	QList<QVariantMap> collected;
+	for (QHash<QString, QString>::const_iterator it = list.constBegin(); it != list.constEnd(); ++it)
+	{
+		const SatelliteP satellite = satellites->getById(it.key());
+		if (satellite.isNull())
+			continue;
+		collected.append(satellite->getPasses(jdUT, hours, minAltitude));
+	}
+
+	std::sort(collected.begin(), collected.end(), [](const QVariantMap& left, const QVariantMap& right) {
+		return left.value("riseJd").toDouble() < right.value("riseJd").toDouble();
+	});
+
+	const int count = qMin(maxCount, collected.size());
+	for (int i = 0; i < count; ++i)
+		result.append(collected.at(i));
+	return result;
 }
 
-void StelQuickStelItem::setLightPollution(int value)
+QVariantList StelQuickStelItem::getAltitudeCurve(int hours, int samples) const
 {
-	LandscapeMgr* lmgr = GETSTELMODULE(LandscapeMgr);
-	lmgr->setAtmosphereBortleLightPollution(value);
-	StelApp::getInstance().getCore()->getSkyDrawer()->setBortleScale(value);
-	StelApp::getInstance().getSettings()->setValue("stars/init_bortle_scale", value);
-	emit lightPollutionChanged();
-}
+	QVariantList curve;
+	const QList<StelObjectP> selected = GETSTELMODULE(StelObjectMgr)->getSelectedObject();
+	if (selected.isEmpty())
+		return curve;
 
-int StelQuickStelItem::getMilkyWayBrightness() const
-{
-	MilkyWay* mw = GETSTELMODULE(MilkyWay);
-	return mw->getIntensity();
-}
+	StelCore* core = StelApp::getInstance().getCore();
+	SolarSystem* solarSystem = GETSTELMODULE(SolarSystem);
+	if (core == Q_NULLPTR || solarSystem == Q_NULLPTR)
+		return curve;
 
-void StelQuickStelItem::setMilkyWayBrightness(int value)
-{
-	MilkyWay* mw = GETSTELMODULE(MilkyWay);
-	mw->setIntensity(value);
-	StelApp::getInstance().getSettings()->setValue("astro/milky_way_intensity", value);
-	emit milkyWayBrightnessChanged();
-}
+	StelObjectP object = selected[0];
+	PlanetP earth = solarSystem->getEarth();
+	PlanetP sun = solarSystem->getSun();
+	if (earth.isNull())
+		return curve;
 
-int StelQuickStelItem::getLinesThickness() const
-{
-	ConstellationMgr* mw = GETSTELMODULE(ConstellationMgr);
-	return mw->getConstellationLineThickness();
-}
+	hours = qBound(1, hours, 72);
+	samples = qBound(8, samples, 240);
 
-void StelQuickStelItem::setLinesThickness(int value)
-{
-	ConstellationMgr* mw = GETSTELMODULE(ConstellationMgr);
-	mw->setConstellationLineThickness(value);
-	StelApp::getInstance().getSettings()->setValue("viewing/constellation_line_thickness", value);
-	emit LinesThicknessChanged();
+	const double jdTT = core->getJDay();
+	const double jdUT = jdTT - core->computeDeltaT(jdTT) / 86400.0;
+	const Vec3d observerPos = core->getObserverHeliocentricEclipticPos();
+	const StelLocation& location = core->getCurrentLocation();
+	const double latRad = location.latitude * M_PI / 180.0;
+
+	for (int i = 0; i <= samples; ++i)
+	{
+		const double sampleJdUT = jdUT + (hours * static_cast<double>(i) / samples) / 24.0;
+		const double sampleJdTT = sampleJdUT + core->computeDeltaT(sampleJdUT) / 86400.0;
+		// Recompute the solar system for this date so that planets and the Moon
+		// are at the right place. The observer position is kept fixed.
+		solarSystem->computePositions(sampleJdTT, observerPos);
+
+		Vec3d equPos = object->getEquinoxEquatorialPos(core);
+		equPos.normalize();
+		const double decRad = std::asin(qBound(-1.0, equPos[2], 1.0));
+		double raHours = std::atan2(equPos[1], equPos[0]) * 12.0 / M_PI;
+		if (raHours < 0.0)
+			raHours += 24.0;
+
+		double lstDeg = earth->getSiderealTime(sampleJdUT, sampleJdTT) + location.longitude;
+		lstDeg = std::fmod(lstDeg, 360.0);
+		if (lstDeg < 0.0)
+			lstDeg += 360.0;
+
+		const double hourAngle = (lstDeg - raHours * 15.0) * M_PI / 180.0;
+		const double sinAlt = std::sin(latRad) * std::sin(decRad)
+			+ std::cos(latRad) * std::cos(decRad) * std::cos(hourAngle);
+		const double altitude = std::asin(qBound(-1.0, sinAlt, 1.0)) * 180.0 / M_PI;
+
+		double sunAltitude = 90.0;
+		if (!sun.isNull())
+		{
+			Vec3d sunPos = sun->getEquinoxEquatorialPos(core);
+			sunPos.normalize();
+			const double sunDec = std::asin(qBound(-1.0, sunPos[2], 1.0));
+			double sunRa = std::atan2(sunPos[1], sunPos[0]) * 12.0 / M_PI;
+			if (sunRa < 0.0)
+				sunRa += 24.0;
+			const double sunHourAngle = (lstDeg - sunRa * 15.0) * M_PI / 180.0;
+			const double sinSunAlt = std::sin(latRad) * std::sin(sunDec)
+				+ std::cos(latRad) * std::cos(sunDec) * std::cos(sunHourAngle);
+			sunAltitude = std::asin(qBound(-1.0, sinSunAlt, 1.0)) * 180.0 / M_PI;
+		}
+
+		QVariantMap point;
+		point["hours"] = hours * static_cast<double>(i) / samples;
+		point["altitude"] = altitude;
+		point["sunAltitude"] = sunAltitude;
+		curve.append(point);
+	}
+
+	// Restore the current planetary positions and transforms.
+	solarSystem->computePositions(jdTT, observerPos);
+	return curve;
 }
 
 QVariantMap StelQuickStelItem::getAlmanac() const
@@ -1115,6 +1421,339 @@ QVariantMap StelQuickStelItem::getAlmanac() const
 	return result;
 }
 
+QString StelQuickStelItem::getObservingListPath() const
+{
+	QSettings* conf = StelApp::getInstance().getSettings();
+	QString path = conf->value("astro/observingListFile").toString().trimmed();
+	path.replace("file://", "");
+	if (path.isEmpty())
+		path = StelFileMgr::getUserDir() + "/observingList.txt";
+	return path;
+}
+
+QVariantList StelQuickStelItem::getObservingListEntries() const
+{
+	QVariantList entries;
+	const QStringList lines = readObservingLines(getObservingListPath());
+	for (const QString& line : lines)
+	{
+		if (!isObservingEntryLine(line))
+			continue;
+		QVariantMap entry;
+		entry["text"] = observingEntryText(line);
+		entry["observed"] = line.contains('\t');
+		entries.append(entry);
+	}
+	return entries;
+}
+
+bool StelQuickStelItem::addSelectedObjectToObservingList()
+{
+	const QList<StelObjectP> selected = GETSTELMODULE(StelObjectMgr)->getSelectedObject();
+	if (selected.isEmpty())
+		return false;
+	StelObjectP object = selected[0];
+
+	QString name;
+	if (const Nebula* nebula = dynamic_cast<const Nebula*>(object.data()))
+	{
+		// Prefer the short catalog designation so the observing-list parser can
+		// recognize the entry again after a restart.
+		static const int catalogTypes[] = { 18, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27 };
+		NebulaMgr* nebulaMgr = GETSTELMODULE(NebulaMgr);
+		for (int type : catalogTypes)
+		{
+			const QString number = nebulaMgr->getDSOCatNum(*nebula, type);
+			if (!number.isEmpty() && number != "0")
+			{
+				name = catalogPrefixFromType(type) + " " + number;
+				break;
+			}
+		}
+	}
+	if (name.isEmpty())
+		name = object->getEnglishName().trimmed();
+	if (name.isEmpty())
+		return false;
+
+	const QString path = getObservingListPath();
+	QStringList lines = readObservingLines(path);
+	for (const QString& line : lines)
+	{
+		if (isObservingEntryLine(line)
+			&& observingEntryText(line).compare(name, Qt::CaseInsensitive) == 0)
+		{
+			return false;
+		}
+	}
+	int insertPos = lines.size();
+	if (insertPos > 0 && lines.last().isEmpty())
+		--insertPos;
+	lines.insert(insertPos, name);
+	return writeObservingLines(path, lines);
+}
+
+bool StelQuickStelItem::removeObservingListEntry(int index)
+{
+	const QString path = getObservingListPath();
+	QStringList lines = readObservingLines(path);
+	int entry = 0;
+	for (int i = 0; i < lines.size(); ++i)
+	{
+		if (!isObservingEntryLine(lines.at(i)))
+			continue;
+		if (entry++ == index)
+		{
+			lines.removeAt(i);
+			return writeObservingLines(path, lines);
+		}
+	}
+	return false;
+}
+
+bool StelQuickStelItem::toggleObservingEntryObserved(int index)
+{
+	const QString path = getObservingListPath();
+	QStringList lines = readObservingLines(path);
+	int entry = 0;
+	for (int i = 0; i < lines.size(); ++i)
+	{
+		if (!isObservingEntryLine(lines.at(i)))
+			continue;
+		if (entry++ == index)
+		{
+			const QString text = observingEntryText(lines.at(i));
+			lines[i] = lines.at(i).contains('\t') ? text : text + "\t";
+			return writeObservingLines(path, lines);
+		}
+	}
+	return false;
+}
+
+bool StelQuickStelItem::clearObservingList()
+{
+	const QString path = getObservingListPath();
+	QStringList lines = readObservingLines(path);
+	QStringList kept;
+	for (const QString& line : lines)
+	{
+		if (!isObservingEntryLine(line))
+			kept.append(line);
+	}
+	return writeObservingLines(path, kept);
+}
+
+bool StelQuickStelItem::applyObservingList()
+{
+	const QString path = getObservingListPath();
+	if (!QFile::exists(path))
+		return false;
+	NebulaMgr* nebulaMgr = GETSTELMODULE(NebulaMgr);
+	nebulaMgr->setObservingList(path);
+	nebulaMgr->updateCatalogShow();
+	return true;
+}
+
+QStringList StelQuickStelItem::search(const QString& text)
+{
+	QStringList ret;
+	QString trimmedText = text.trimmed().toLower();
+	if (trimmedText.isEmpty())
+		return ret;
+	StelObjectMgr* objectMgr = GETSTELMODULE(StelObjectMgr);
+	ret += objectMgr->listMatchingObjectsI18n(trimmedText, 5);
+	ret += objectMgr->listMatchingObjects(trimmedText, 5);
+	ret.removeDuplicates();
+	return ret;
+}
+
+void StelQuickStelItem::gotoObject(const QString& objectName)
+{
+	StelMovementMgr* mvmgr = GETSTELMODULE(StelMovementMgr);
+	StelObjectMgr* objectMgr = GETSTELMODULE(StelObjectMgr);
+	if (objectName.isEmpty()) return;
+	if (!(objectMgr->findAndSelectI18n(objectName) || objectMgr->findAndSelect(objectName)))
+		return;
+	const QList<StelObjectP> newSelected = objectMgr->getSelectedObject();
+	if (newSelected.empty())
+		return;
+	// Can't point to home planet
+	if (newSelected[0]->getEnglishName() != StelApp::getInstance().getCore()->getCurrentLocation().planetName)
+	{
+		mvmgr->moveToJ2000(newSelected[0]->getEquinoxEquatorialPos(StelApp::getInstance().getCore()),mvmgr->getAutoMoveDuration());
+		mvmgr->setFlagTracking(true);
+	}
+	else
+	{
+		GETSTELMODULE(StelObjectMgr)->unSelect();
+	}
+}
+
+void StelQuickStelItem::simbadSearch(const QString& name)
+{
+	if (simbadReply)
+	{
+		disconnect(simbadReply, SIGNAL(statusChanged()), this, SLOT(onSimbadStatusChanged()));
+		simbadReply->deleteLater();
+		simbadReply = NULL;
+	}
+
+	const QString trimmed = name.trimmed();
+	if (trimmed.isEmpty())
+	{
+		simbadResults.clear();
+		simbadStatus.clear();
+		emit simbadResultsChanged();
+		emit simbadStatusChanged();
+		return;
+	}
+
+	QSettings* conf = StelApp::getInstance().getSettings();
+	const QString serverUrl = conf->value("search/simbad_server_url", "http://simbad.u-strasbg.fr/").toString();
+	simbadResults.clear();
+	simbadStatus = "Querying";
+	emit simbadResultsChanged();
+	emit simbadStatusChanged();
+
+	simbadReply = simbadSearcher->lookup(serverUrl, trimmed, 5, 0);
+	connect(simbadReply, SIGNAL(statusChanged()), this, SLOT(onSimbadStatusChanged()));
+}
+
+void StelQuickStelItem::onSimbadStatusChanged()
+{
+	if (!simbadReply)
+		return;
+
+	const SimbadLookupReply::SimbadLookupStatus status = simbadReply->getCurrentStatus();
+	if (status == SimbadLookupReply::SimbadLookupFinished)
+	{
+		const QMap<QString, Vec3d> results = simbadReply->getResults();
+		simbadResults.clear();
+		for (QMap<QString, Vec3d>::const_iterator it = results.constBegin(); it != results.constEnd(); ++it)
+		{
+			const Vec3d& pos = it.value();
+			const double ra = std::atan2(pos[1], pos[0]);
+			const double dec = std::asin(std::max(-1.0, std::min(1.0, pos[2])));
+			QVariantMap entry;
+			entry["name"] = it.key();
+			entry["ra"] = ra * 12.0 / M_PI;
+			entry["dec"] = dec * 180.0 / M_PI;
+			simbadResults.append(entry);
+		}
+		simbadStatus = simbadReply->getCurrentStatusString();
+	}
+	else if (status == SimbadLookupReply::SimbadLookupErrorOccured)
+	{
+		simbadStatus = simbadReply->getErrorString();
+	}
+
+	emit simbadStatusChanged();
+	if (status == SimbadLookupReply::SimbadLookupFinished)
+		emit simbadResultsChanged();
+
+	if (status != SimbadLookupReply::SimbadLookupQuerying)
+	{
+		disconnect(simbadReply, SIGNAL(statusChanged()), this, SLOT(onSimbadStatusChanged()));
+		simbadReply->deleteLater();
+		simbadReply = NULL;
+	}
+}
+
+void StelQuickStelItem::gotoRaDec(double raHours, double decDegrees)
+{
+	StelMovementMgr* mvmgr = GETSTELMODULE(StelMovementMgr);
+	StelObjectMgr* objectMgr = GETSTELMODULE(StelObjectMgr);
+	objectMgr->unSelect();
+
+	Vec3d pos;
+	StelUtils::spheToRect(raHours * M_PI / 12.0, decDegrees * M_PI / 180.0, pos);
+	mvmgr->moveToJ2000(pos, mvmgr->getAutoMoveDuration());
+}
+
+QString StelQuickStelItem::getModel() const
+{
+#ifdef Q_OS_ANDROID
+	return StelAndroid::getModel();
+#endif
+#ifdef Q_OS_IOS
+	return "iPhone";
+#endif
+	return "";
+}
+
+bool StelQuickStelItem::isDay() const
+{
+	const Vec3d& sunPos = GETSTELMODULE(SolarSystem)->getSun()->getAltAzPosApparent(StelApp::getInstance().getCore());
+	return sunPos[2] > -0.15;
+}
+
+bool StelQuickStelItem::isDesktop() const
+{
+#if defined Q_OS_ANDROID || defined Q_OS_IOS
+	return false;
+#else
+	return true;
+#endif
+}
+
+QString StelQuickStelItem::getGpsState() const
+{
+	switch (GETSTELMODULE(GPSMgr)->getState())
+	{
+		case GPSMgr::Disabled:
+			return "Disabled";
+		case GPSMgr::Searching:
+			return "Searching";
+		case GPSMgr::Found:
+			return "Found";
+		case GPSMgr::Unsupported:
+			return "Unsupported";
+		default:
+			return "";
+	}
+}
+
+int StelQuickStelItem::getLightPollution() const
+{
+	return StelApp::getInstance().getCore()->getSkyDrawer()->getBortleScale();
+}
+
+void StelQuickStelItem::setLightPollution(int value)
+{
+	LandscapeMgr* lmgr = GETSTELMODULE(LandscapeMgr);
+	lmgr->setAtmosphereBortleLightPollution(value);
+	StelApp::getInstance().getCore()->getSkyDrawer()->setBortleScale(value);
+	StelApp::getInstance().getSettings()->setValue("stars/init_bortle_scale", value);
+	emit lightPollutionChanged();
+}
+
+int StelQuickStelItem::getMilkyWayBrightness() const
+{
+	MilkyWay* mw = GETSTELMODULE(MilkyWay);
+	return mw->getIntensity();
+}
+
+void StelQuickStelItem::setMilkyWayBrightness(int value)
+{
+	MilkyWay* mw = GETSTELMODULE(MilkyWay);
+	mw->setIntensity(value);
+	StelApp::getInstance().getSettings()->setValue("astro/milky_way_intensity", value);
+	emit milkyWayBrightnessChanged();
+}
+
+int StelQuickStelItem::getLinesThickness() const
+{
+	ConstellationMgr* mw = GETSTELMODULE(ConstellationMgr);
+	return mw->getConstellationLineThickness();
+}
+
+void StelQuickStelItem::setLinesThickness(int value)
+{
+	ConstellationMgr* mw = GETSTELMODULE(ConstellationMgr);
+	mw->setConstellationLineThickness(value);
+	StelApp::getInstance().getSettings()->setValue("viewing/constellation_line_thickness", value);
+	emit LinesThicknessChanged();
+}
 
 void StelQuickStelItem::resetSettings()
 {
