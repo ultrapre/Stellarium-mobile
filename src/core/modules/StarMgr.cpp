@@ -782,7 +782,14 @@ void StarMgr::draw(StelCore* core)
 		return;
 
 	int maxSearchLevel = getMaxSearchLevel();
-	QVector<SphericalCap> viewportCaps = prj->getViewportConvexPolygon()->getBoundingSphericalCaps();
+	float margin = 0.f; // pixel margin applied to the viewport convex polygon
+	if (skyDrawer->getFlagHasAtmosphere())
+	{
+		// Saemundsson's inversion formula for atmospheric refraction is not exact,
+		// so pad the search cap by 0.5 arcmin to avoid clipping stars at small FOV.
+		margin = static_cast<float>(0.5 * M_PI_180 / 60.0 * prj->getPixelPerRadAtCenter());
+	}
+	QVector<SphericalCap> viewportCaps = prj->getViewportConvexPolygon(margin, margin)->getBoundingSphericalCaps();
 	viewportCaps.append(core->getVisibleSkyArea());
 	const GeodesicSearchResult* geodesic_search_result = core->getGeodesicGrid(maxSearchLevel)->search(viewportCaps,maxSearchLevel);
 

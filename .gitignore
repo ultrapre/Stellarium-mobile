@@ -7,3 +7,11 @@
 /stellarium.pro.user
 /stellarium.pro.user.b9d7154
 /stellariumMobile.pro.user
+
+# Generated translation intermediates (see scripts/translations/README.md)
+/scripts/translations/build/
+
+# Baseline harness build outputs (docs/baseline)
+/docs/baseline/build/
+/docs/baseline/cache_stress/build*/
+/docs/baseline/baseline_current.json
