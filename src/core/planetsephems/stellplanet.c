@@ -16,12 +16,18 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Suite 500, Boston, MA  02110-1335, USA.
 */
 
+#include <math.h>
+
 #include "vsop87.h"
 #include "elp82b.h"
 #include "marssat.h"
 #include "l1.h"
 #include "tass17.h"
 #include "gust86.h"
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 
 /* Chapter 31 Pg 206-207 Equ 31.1 31.2 , 31.3 using VSOP 87
  * Calculate planets rectangular heliocentric ecliptical coordinates
@@ -90,7 +96,21 @@ void get_neptune_helio_osculating_coords(double jd0,double jd,double xyz[3])
  * Paris. ELP 2000-82B theory
  * param jd Julian day, rect pos */
 void get_lunar_parent_coordsv(double jd,double xyz[3], void* unused)
-  {GetElp82bCoor(jd,xyz);}
+{
+  GetElp82bCoor(jd,xyz);
+
+  /* Correct for the difference between the Moon's geometric centre and its
+   * centre of mass. Important for solar eclipses and lunar occultations.
+   * Reference: Astronomical Phenomena for the year 2017, USNO/HMNAO, p.69. */
+  const double lng=atan2(xyz[1],xyz[0]) + 0.50/3600.0*M_PI/180.0;
+  const double xy=sqrt(xyz[0]*xyz[0]+xyz[1]*xyz[1]);
+  const double lat=atan2(xyz[2],xy) - 0.25/3600.0*M_PI/180.0;
+  const double r=sqrt(xyz[0]*xyz[0]+xyz[1]*xyz[1]+xyz[2]*xyz[2]);
+  const double cosLat=cos(lat);
+  xyz[0]=r*cosLat*cos(lng);
+  xyz[1]=r*cosLat*sin(lng);
+  xyz[2]=r*sin(lat);
+}
 
 void get_phobos_parent_coordsv(double jd,double xyz[3], void* unused)
   {GetMarsSatCoor(jd,MARS_SAT_PHOBOS,xyz);}

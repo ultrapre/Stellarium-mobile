@@ -1122,7 +1122,36 @@ QString hoursToHmsStr(const double hours)
 //  1625.0=1625-jan-0.5=2314579.0
 */
 
-// Implementation of algorithm by Espenak & Meeus (2006) for DeltaT computation
+// return true if year is a leap year. Observes 1582 switch from Julian to Gregorian Calendar.
+static bool isLeapYear(const int year)
+{
+	if (year>1582)
+	{
+		if (year % 100 == 0)
+			return (year % 400 == 0);
+		else
+			return (year % 4 == 0);
+	}
+	else
+		return (year % 4 == 0); // astronomical year counting: strictly every 4th year.
+}
+
+// Find day number for date in year. Meeus, AA 2nd, 1998, ch.7 p.65
+static int dayInYear(const int year, const int month, const int day)
+{
+	const int k=(isLeapYear(year) ? 1:2);
+	return static_cast<int>(275*month/9) - k*static_cast<int>((month+9)/12) + day -30;
+}
+
+// Return a fractional year like YYYY.ddddd.
+static double yearFraction(const int year, const int month, const double day)
+{
+	const double d=dayInYear(year, month, 0)+day;
+	const double daysInYear=(isLeapYear(year) ? 366.0 : 365.0);
+	return year+d/daysInYear;
+}
+
+// Implementation of algorithm by Espenak & Meeus (2006) and Espenak (2014) for DeltaT computation
 double getDeltaTByEspenakMeeus(const double jDay)
 {
 	int year, month, day;	
@@ -1132,10 +1161,12 @@ double getDeltaTByEspenakMeeus(const double jDay)
 	// "Five Millennium Canon of Solar Eclipses" [Espenak and Meeus, 2006]
 	// A summary is described here:
 	// http://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html
+	// And updated version:
+	// "Thousand Year Canon of Solar Eclipses 1501 to 2500" [Espenak, 2014]
+	// https://eclipsewise.com/help/deltatpoly2014.html
 	// GZ: I replaced the std::pow() calls by Horner's scheme with reversed factors, it's more accurate and efficient.
-	//     Old code left for readability, but can also be deleted.
 
-	double y = year+((month-1)*30.5+day/31*30.5)/366;
+	double y = yearFraction(year, month, day);
 
 	// set the default value for Delta T
 	double u = (y-1820)/100.;
@@ -1209,7 +1240,7 @@ double getDeltaTByEspenakMeeus(const double jDay)
 	{
 		double t = y - 1975;
 		//r = (45.45 + 1.067*t - std::pow(t,2)/260 - std::pow(t,3) / 718);
-		r = ((-t/718.0 +1/260.0)*t + 1.067)*t +45.45;
+		r = ((-t/718.0 -1/260.0)*t + 1.067)*t +45.45;
 	}
 	else if (y < 2005)
 	{
@@ -1217,17 +1248,21 @@ double getDeltaTByEspenakMeeus(const double jDay)
 		//r = (63.86 + 0.3345 * t - 0.060374 * std::pow(t,2) + 0.0017275 * std::pow(t,3) + 0.000651814 * std::pow(t,4) + 0.00002373599 * std::pow(t,5));
 		r = ((((0.00002373599*t + 0.000651814)*t + 0.0017275)*t - 0.060374)*t + 0.3345)*t +63.86;
 	}
-	else if (y < 2050)
+	else if (y < 2015)
 	{
-		double t = y - 2000;
-		//r = (62.92 + 0.32217 * t + 0.005589 * std::pow(t,2));
-		r = (0.005589*t +0.32217)*t + 62.92;
+		double t = y - 2005;
+		r = 0.2930*t +64.69;
 	}
-	else if (y < 2150)
+	else if (y < 3000)
 	{
-		//r = (-20 + 32 * std::pow((y-1820)/100,2) - 0.5628 * (2150 - y));
-		// r has been precomputed before, just add the term patching the discontinuity
-		r -= 0.5628*(2150.0-y);
+		double t = y - 2015;
+		r = (0.0039755*t + 0.3645)*t +67.62;
+	}
+	else if (y < 3100)
+	{
+		// Patch the discontinuity between the 2014 polynomial and the
+		// long-term default: 4283.78 s at year 3000, 9.391 s/year after.
+		r = 4283.78+(y-3000)*9.391;
 	}
 
 	return r;
