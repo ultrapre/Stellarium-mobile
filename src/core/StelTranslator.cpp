@@ -50,11 +50,44 @@ StelTranslator::StelTranslator(const QString& adomain, const QString& alangName)
 		domain(adomain), langName(alangName)
 {
 	translator = new QTranslator();
-	bool res = translator->load(StelFileMgr::getLocaleDir()+adomain+"/"+getTrueLocaleName()+".qm");
+
+	// Normalize the locale and try a small fallback chain:
+	//   exact locale (e.g. zh_CN) -> base language (zh) -> English (en).
+	// This makes en_US work with only en.qm shipped, and lets a missing
+	// regional file fall back to its language instead of staying untranslated.
+	const QString localeDir = StelFileMgr::getLocaleDir();
+	QString locale = getTrueLocaleName();
+	locale.replace('-', '_');
+
+	QStringList candidates;
+	candidates << locale;
+	const int sep = locale.indexOf('_');
+	if (sep > 0)
+		candidates << locale.left(sep);
+	if (!candidates.contains("en"))
+		candidates << "en";
+
+	bool res = false;
+	QString loadedLocale;
+	foreach (const QString& candidate, candidates)
+	{
+		if (translator->load(localeDir + adomain + "/" + candidate + ".qm"))
+		{
+			res = true;
+			loadedLocale = candidate;
+			break;
+		}
+	}
+
 	if (!res)
 		qWarning() << "Couldn't load translations for language " << alangName;
-	if (translator->isEmpty())
-		qWarning() << "Empty translation file for language " << alangName;
+	else
+	{
+		if (loadedLocale != locale)
+			qDebug() << "Using fallback translation" << adomain << loadedLocale << "for" << locale;
+		if (translator->isEmpty())
+			qWarning() << "Empty translation file for language " << alangName;
+	}
 }
 
 StelTranslator::~StelTranslator()
@@ -67,7 +100,14 @@ QString StelTranslator::qtranslate(const QString& s, const QString& c) const
 {
 	if (s.isEmpty())
 		return "";
+	// Qt cannot look up messages stored under an empty context, so the build
+	// pipeline puts them under "Stellarium". Try the empty context first for
+	// compatibility, then the default context, then ignore the disambiguation.
 	QString res = translator->translate("", s.toUtf8().constData(), c.toUtf8().constData());
+	if (res.isEmpty())
+		res = translator->translate("Stellarium", s.toUtf8().constData(), c.toUtf8().constData());
+	if (res.isEmpty() && !c.isEmpty())
+		res = translator->translate("Stellarium", s.toUtf8().constData(), "");
 	if (res.isEmpty())
 		return s;
 	return res;
@@ -95,8 +135,8 @@ void StelTranslator::initSystemLanguage()
 		// Fix for Chinese.
 		if (systemLangName == "zh" || systemLangName.startsWith("zh-Hans"))
 			systemLangName = "zh_CN";
-		if (systemLangName.startsWith("zh-Hant"))
-			systemLangName = "zh_TW";
+		else if (systemLangName.startsWith("zh-Hant"))
+			systemLangName = systemLangName.contains("HK") ? "zh_HK" : "zh_TW";
 		systemLangName.replace('-', '_');
 	}
 
@@ -169,12 +209,18 @@ QStringList StelTranslator::getAvailableIso639_1Codes(const QString& localeDir) 
 		return QStringList();
 	}
 
+	// Only expose canonical locale names (en, zh_CN, pt_BR ...). This hides
+	// leftovers such as "zh_CN-", "zh-CN" or "zh" that are never loaded by the
+	// runtime because it looks for <locale>.qm.
+	const QRegExp validLocale("^[a-z]{2,3}(_[A-Z]{2})?$");
 	QStringList result;
 	foreach (QString path, dir.entryList(QDir::Files, QDir::Name))
 	{
 		if (!path.endsWith(".qm"))
 			continue;
 		path.chop(3);
+		if (!validLocale.exactMatch(path))
+			continue;
 		result.append(path);
 	}
 	return result;
