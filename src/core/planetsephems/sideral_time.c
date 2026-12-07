@@ -220,56 +220,39 @@ void get_nutation (double JD, struct ln_nutation * nutation)
 {
 
 	double D,M,MM,F,O,T;
-	double coeff_sine, coeff_cos;
 	int i;
 
 	/* should we bother recalculating nutation */
 	if (fabs(JD - c_JD) > LN_NUTATION_EPOCH_THRESHOLD)
-	  {
+	{
 		/* set the new epoch */
 		c_JD = JD;
 
-		/* set ecliptic. GZ: This is constant only, J2000.0. WRONG! */
-		/* c_ecliptic = 23.0 + 26.0 / 60.0 + 27.407 / 3600.0; */
-
 		/* calc T */
 		T = (JD - 2451545.0)/36525;
-		/* GZotti: we don't need those. * /
-		T2 = T * T;
-		T3 = T2 * T;
 
-		/ * calculate D,M,M',F and Omega * /
-		D = 297.85036 + 445267.111480 * T - 0.0019142 * T2 + T3 / 189474.0;
-		M = 357.52772 + 35999.050340 * T - 0.0001603 * T2 - T3 / 300000.0;
-		MM = 134.96298 + 477198.867398 * T + 0.0086972 * T2 + T3 / 56250.0;
-		F = 93.2719100 + 483202.017538 * T - 0.0036825 * T2 + T3 / 327270.0;
-		O = 125.04452 - 1934.136261 * T + 0.0020708 * T2 + T3 / 450000.0;
-
-		/ * GZotti: Laskar's formula, only valid for J2000+/-10000 years! */
-		if (fabs(T)<100) 
-		  {
-		    double U=T/100.0;	
-
-
-		    c_ecliptic=((((((((((2.45*U+ 5.79)*U +27.87)*U +7.12)*U -39.05)*U -249.67)*U 
-				    -51.38)*U +1999.25)*U -1.55)*U)-4680.93)*U +21.448;
-		  }
-		else /* Use IAU formula. This might be more stable in faraway times, but is less accurate in any case for |U|<1. */
-		  { 
-		    c_ecliptic=((0.001813*T-0.00059)*T-46.8150)*T+21.448;
-		  }
-		c_ecliptic/=60.0;
-		c_ecliptic+=26.0;
-		c_ecliptic/=60.0;
-		c_ecliptic+=23.0;
-
-		/* GZotti: I prefer Horner's Scheme and its better numerical accuracy. */
+		/* Calculate D,M,M',F and Omega (Meeus, Table 21A) */
 		D = ((T / 189474.0 - 0.0019142)*T + 445267.111480)*T + 297.85036;
 		M = ((T / 300000.0 - 0.0001603)*T +  35999.050340)*T + 357.52772;
 		MM= ((T /  56250.0 + 0.0086972)*T + 477198.867398)*T + 134.96298;
 		F = ((T / 327270.0 - 0.0036825)*T + 483202.017538)*T +  93.27191;
 		O = ((T / 450000.0 + 0.0020708)*T -   1934.136261)*T + 125.04452;
 
+		/* Laskar's formula for the mean obliquity, valid for J2000 +/- 10000 years. */
+		if (fabs(T)<100)
+		{
+			double U=T/100.0;
+			c_ecliptic=((((((((((2.45*U+ 5.79)*U +27.87)*U +7.12)*U -39.05)*U -249.67)*U
+					-51.38)*U +1999.25)*U -1.55)*U)-4680.93)*U +21.448;
+		}
+		else /* IAU formula for faraway times. */
+		{
+			c_ecliptic=((0.001813*T-0.00059)*T-46.8150)*T+21.448;
+		}
+		c_ecliptic/=60.0;
+		c_ecliptic+=26.0;
+		c_ecliptic/=60.0;
+		c_ecliptic+=23.0;
 
 		/* convert to radians */
 		D *= M_PI/180.;
@@ -278,48 +261,26 @@ void get_nutation (double JD, struct ln_nutation * nutation)
 		F *= M_PI/180.;
 		O *= M_PI/180.;
 
-		/* calc sum of terms in table 21A */
+		/* Sum the terms of Table 21A.  The argument of each term is the
+		 * combination D*D + M*M + MM*MM + F*F + O*O, not a sum of
+		 * independent sines/cosines. */
+		c_longitude = 0.0;
+		c_obliquity = 0.0;
 		for (i=0; i< TERMS; i++)
 		{
-			/* calc coefficients of sine and cosine */
-			coeff_sine = coefficients[i].longitude1 + (coefficients[i].longitude2 * T);
-			coeff_cos = coefficients[i].obliquity1 + (coefficients[i].obliquity2 * T);
-	
-			/* sum the arguments */
-			if (arguments[i].D != 0)
-			{
-				c_longitude += coeff_sine * (sin (arguments[i].D * D));
-				c_obliquity += coeff_cos * (cos (arguments[i].D * D));
-			}
-			if (arguments[i].M != 0)
-			{
-				c_longitude += coeff_sine * (sin (arguments[i].M * M));
-				c_obliquity += coeff_cos * (cos (arguments[i].M * M));
-			}
-			if (arguments[i].MM != 0)
-			{
-				c_longitude += coeff_sine * (sin (arguments[i].MM * MM));
-				c_obliquity += coeff_cos * (cos (arguments[i].MM * MM));
-			}
-			if (arguments[i].F != 0)
-			{
-				c_longitude += coeff_sine * (sin (arguments[i].F * F));
-				c_obliquity += coeff_cos * (cos (arguments[i].F * F));
-			}
-			if (arguments[i].O != 0)
-			{
-				c_longitude += coeff_sine * (sin (arguments[i].O * O));
-				c_obliquity += coeff_cos * (cos (arguments[i].O * O));
-			}
-		}    
+			const double arg = arguments[i].D*D + arguments[i].M*M
+			                 + arguments[i].MM*MM + arguments[i].F*F
+			                 + arguments[i].O*O;
+			const double coeff_sine = coefficients[i].longitude1 + (coefficients[i].longitude2 * T);
+			const double coeff_cos = coefficients[i].obliquity1 + (coefficients[i].obliquity2 * T);
+			c_longitude += coeff_sine * sin(arg);
+			c_obliquity += coeff_cos * cos(arg);
+		}
 
 		/* change to degrees */
 		c_longitude /= 36000000.;
 		c_obliquity /= 36000000.;
-
-		/* GZ: mean ecliptic should be still available! Addition must be done where needed. */
-		/* c_ecliptic += c_obliquity; */
-	  }
+	}
 
 	/* return results */
 	nutation->longitude = c_longitude;
