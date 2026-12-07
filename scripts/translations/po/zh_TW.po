@@ -1,0 +1,2993 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Stellarium Mobile\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: zh_TW\n"
+
+msgid "About"
+msgstr "關於"
+
+msgid "Select a ZIP archive that contains a Stellarium landscape"
+msgstr "選擇含有 Stellarium 地景的 ZIP 壓縮檔"
+
+msgid "ZIP archives"
+msgstr "ZIP 壓縮檔"
+
+msgid "Landscape \"%1\" has been installed successfully."
+msgstr "地景「%1」安裝完成。"
+
+msgid "Success"
+msgstr "完成"
+
+msgid "No landscape was installed."
+msgstr "沒有安裝任何地景。"
+
+msgid "Error!"
+msgstr "錯誤!"
+
+msgid "Landscape \"%1\" has been removed successfully."
+msgstr "地景「%1」已成功移除。"
+
+msgid "The selected landscape could not be (completely) removed."
+msgstr "選擇的地景無法被（完全）移除。"
+
+msgid "Size on disk: %1 MiB"
+msgstr "檔案大小: %1 MiB"
+
+msgid "Stellarium cannot open for reading or writing %1"
+msgstr "Stellarium 無法讀取或是寫入資料夾 %1"
+
+msgid "The selected file is not a ZIP archive or does not contain a Stellarium landscape."
+msgstr "選擇的檔案並不是 ZIP 壓縮檔，或是該檔案內無任何 Stellarium 地景。"
+
+msgid "A landscape with the same name or identifier (%1) already exists."
+msgstr "您已安裝另一個使用相同 ID (%1) 的地景"
+
+msgid "You can remove it manually by deleting the following directory: %1"
+msgstr "您可以刪除以下資料夾以手動移除地景: %1"
+
+msgid "Advanced"
+msgstr "其他"
+
+msgid "Eyepieces"
+msgstr "目鏡"
+
+msgid "Telrad sight"
+msgstr "Telrad尋星鏡視野"
+
+msgid "Camera / CCD"
+msgstr ""
+
+msgid "Observing list"
+msgstr "觀測列表"
+
+msgid "AstroCalc"
+msgstr "天文計算"
+
+msgid "Meteor showers"
+msgstr "流星雨"
+
+msgid "Satellite passes"
+msgstr "衛星過境"
+
+msgid "Altitude vs time"
+msgstr "高度-時間圖"
+
+msgid "Angle measure"
+msgstr "角度測量"
+
+msgid "Comets"
+msgstr "彗星"
+
+msgid "Advanced Setting"
+msgstr ""
+
+msgid "Advanced settings"
+msgstr ""
+
+msgid "Reset settings"
+msgstr ""
+
+msgid "Restore the display, location and sky-culture settings to their default values. This does not delete downloaded data."
+msgstr ""
+
+msgid "Restore default settings"
+msgstr "回復預設設置"
+
+msgid "Select an object in the sky to plot its altitude for the next 24 hours."
+msgstr "在天上選擇一個天體，繪製其未來 24 小時的高度曲線。"
+
+msgid "%1 · now %2° · maximum %3° in the next 24 hours"
+msgstr "%1 · 現在 %2° · 未來 24 小時最高 %3°"
+
+msgid "Shaded areas are astronomical night (Sun below -6°). Tap the chart to refresh."
+msgstr "陰影區域為天文夜（太陽低於 -6°）。點按圖表可重新整理。"
+
+msgid "Angle Measure"
+msgstr "角度測量"
+
+msgid "While the tool is enabled, drag with one finger on the sky to measure the angular distance between two points. Disable it to pan the sky again."
+msgstr ""
+
+msgid "Angle"
+msgstr ""
+
+msgid "Position angle %1"
+msgstr ""
+
+msgid "Clear measurement"
+msgstr ""
+
+msgid "Measurement"
+msgstr ""
+
+msgid "Enable angle measure"
+msgstr ""
+
+msgid "Show equatorial measurement"
+msgstr ""
+
+msgid "Show horizontal measurement"
+msgstr ""
+
+msgid "Show position angle (equatorial)"
+msgstr ""
+
+msgid "Show position angle (horizontal)"
+msgstr ""
+
+msgid "Options"
+msgstr "選項"
+
+msgid "Degrees, minutes, seconds format"
+msgstr ""
+
+msgid "Show readout next to the cursor"
+msgstr ""
+
+msgid "Link horizontal start point to the sky"
+msgstr ""
+
+msgid "Link horizontal end point to the sky"
+msgstr ""
+
+msgid "Keep panning with the left button"
+msgstr ""
+
+msgid "Latitude"
+msgstr "緯度"
+
+msgid "Longitude"
+msgstr "經度"
+
+msgid "E "
+msgstr ""
+
+msgid "N "
+msgstr ""
+
+msgid "W "
+msgstr ""
+
+msgid "S "
+msgstr ""
+
+msgid "N"
+msgstr "北"
+
+msgid "S"
+msgstr "南"
+
+msgid "E"
+msgstr "東"
+
+msgid "W"
+msgstr "西"
+
+msgid "Circumpolar - never sets"
+msgstr "拱極天體（永不落下）"
+
+msgid "Never rises at this latitude"
+msgstr "在此緯度永不升起"
+
+msgid "Rise %1 · Transit %2 · Set %3"
+msgstr "升起 %1 · 中天 %2 · 落下 %3"
+
+msgid "Visible tonight"
+msgstr "今夜可見"
+
+msgid "No solar system object is above the horizon in the next 12 hours."
+msgstr "未來 12 小時內沒有太陽系天體位於地平線以上。"
+
+msgid "Best altitude %1° · %2 – %3"
+msgstr "最高高度 %1° · %2 – %3"
+
+msgid "Positions now"
+msgstr "目前位置"
+
+msgid "mag %1"
+msgstr "星等 %1"
+
+msgid "Alt %1 · Az %2 · max %3"
+msgstr "高度 %1 · 方位 %2 · 最高 %3"
+
+msgid "Tap an object to select and centre it. Updated %1."
+msgstr "點按天體即可選取並置中。更新於 %1。"
+
+msgid "%1m"
+msgstr ""
+
+msgid "Space"
+msgstr "空白鍵"
+
+msgid "No sensor configuration is available. Check that data/default_ocular.ini is deployed."
+msgstr ""
+
+msgid "Sensor frame"
+msgstr ""
+
+msgid "Show sensor frame"
+msgstr ""
+
+msgid "Camera / sensor"
+msgstr ""
+
+msgid "None"
+msgstr "不顯示"
+
+msgid "Rotation (°)"
+msgstr ""
+
+msgid "Display"
+msgstr "顯示"
+
+msgid "Automatically zoom to fit the sensor"
+msgstr ""
+
+msgid "Switch to equatorial mount while showing the frame"
+msgstr ""
+
+msgid "Show crop overlay"
+msgstr ""
+
+msgid "Type: <b>%1</b>"
+msgstr "類型: <b>%1</b>"
+
+msgid "Magnitude: <b>%1</b> (extincted to: <b>%2</b>)"
+msgstr "星等: <b>%1</b> (消光至: <b>%2</b>)"
+
+msgid "Magnitude: <b>%1</b>"
+msgstr "視星等: <b>%1</b>"
+
+msgid "Absolute Magnitude: %1"
+msgstr "絕對星等: %1"
+
+msgid "Distance: %1AU (%2 km)"
+msgstr "距離: %1AU (%2 km)"
+
+msgid "Distance: %1AU"
+msgstr "距離: %1AU (天文單位)"
+
+msgid "Sidereal period: %1 days (%2 a)"
+msgstr "恆星周期: %1日 (%2 a)"
+
+msgid "Comet data"
+msgstr ""
+
+msgid "Download the latest comet orbital elements. An internet connection is required. Your other custom solar-system objects are kept."
+msgstr ""
+
+msgid "Automatic update"
+msgstr ""
+
+msgid "Updating comets, please wait..."
+msgstr ""
+
+msgid "Minor Planet Center only"
+msgstr ""
+
+msgid "Automatic update starts with a bundled MPC snapshot, then falls back to the Minor Planet Center, COBS and vanBuitenen."
+msgstr ""
+
+msgid "Select screenshot directory"
+msgstr "選擇畫面擷取圖片的存檔目錄"
+
+msgid "Startup FOV: %1%2"
+msgstr "啟動時的視野(FOV): %1%2"
+
+msgid "Startup direction of view Az/Alt: %1/%2"
+msgstr "啟動時的地平坐標方位角/高度角: %1/%2"
+
+msgid "Authors"
+msgstr "作者"
+
+msgid "Contact"
+msgstr "聯絡"
+
+msgid "Author"
+msgstr "作者"
+
+msgid "License"
+msgstr "授權條款"
+
+msgid "Running script: "
+msgstr "執行 Script: "
+
+msgid "Running script: [none]"
+msgstr "執行 Script: [無]"
+
+msgid "Finished downloading new star catalogs!\nRestart Stellarium to display them."
+msgstr "新的星表下載完成！\n請重新啟動 Stellarium 以顯示新的星表。"
+
+msgid "All available star catalogs have been installed."
+msgstr "所有可用的星表已被安裝."
+
+msgid "Get catalog %1 of %2"
+msgstr "取得星表 %1/%2"
+
+msgid "Downloading %1...\n(You can close this window.)"
+msgstr "正在下載 %1...\n(您可以關閉此視窗)"
+
+msgid "Download size: %1MB\nStar count: %2 Million\nMagnitude range: %3 - %4"
+msgstr "下載大小: %1MB\n恆星數量: %2 百萬\n星等: %3 - %4"
+
+msgid "Error downloading %1:\n%2"
+msgstr "下載 %1 時發生錯誤:\n%2"
+
+msgid "Verifying file integrity..."
+msgstr "檢查檔案完整性..."
+
+msgid "Error downloading %1:\nFile is corrupted."
+msgstr "下載 %1 時發生錯誤:\n檔案損毀。"
+
+msgid "Algorithm of"
+msgstr "計算"
+
+msgid "Without correction"
+msgstr "未修正"
+
+msgid "Schoch (1931)"
+msgstr "Schoch (1931)"
+
+msgid "Clemence (1948)"
+msgstr "Clemence (1948)"
+
+msgid "IAU (1952)"
+msgstr "IAU (1952)"
+
+msgid "Astronomical Ephemeris (1960)"
+msgstr "星曆表(1960)"
+
+msgid "Tuckerman (1962, 1964) & Goldstine (1973)"
+msgstr "Tuckerman (1962, 1964) 與 Goldstine (1973)"
+
+msgid "Muller & Stephenson (1975)"
+msgstr "Muller 與 Stephenson (1975)"
+
+msgid "Stephenson (1978)"
+msgstr "Stephenson (1978)"
+
+msgid "Schmadel & Zech (1979)"
+msgstr "Schmadel 與 Zech (1979)"
+
+msgid "Morrison & Stephenson (1982)"
+msgstr "Morrison 與 Stephenson (1982)"
+
+msgid "Stephenson & Morrison (1984)"
+msgstr "Stephenson 與 Morrison (1984)"
+
+msgid "Stephenson & Houlden (1986)"
+msgstr "Stephenson 與 Houlden (1986)"
+
+msgid "Espenak (1987, 1989)"
+msgstr "Espenak (1987, 1989)"
+
+msgid "Borkowski (1988)"
+msgstr "Borkowski (1988)"
+
+msgid "Schmadel & Zech (1988)"
+msgstr "Schmadel 與 Zech (1988)"
+
+msgid "Chapront-Touze & Chapront (1991)"
+msgstr "Chapront-Touze 與 Chapront (1991)"
+
+msgid "Stephenson & Morrison (1995)"
+msgstr "Stephenson 與 Morrison (1995)"
+
+msgid "Stephenson (1997)"
+msgstr "Stephenson (1997)"
+
+msgid "Meeus (1998) (with Chapront, Chapront-Touze & Francou (1997))"
+msgstr "Meeus (1998) (以及 Chapront, Chapront-Touze 與 Francou (1997))"
+
+msgid "JPL Horizons"
+msgstr "JPL Horizons"
+
+msgid "Meeus & Simons (2000)"
+msgstr "Meeus 與 Simons (2000)"
+
+msgid "Montenbruck & Pfleger (2000)"
+msgstr "Montenbruck 與 Pfleger (2000)"
+
+msgid "Reingold & Dershowitz (2002, 2007)"
+msgstr ""
+
+msgid "Morrison & Stephenson (2004, 2005)"
+msgstr "Morrison 與 Stephenson (2004, 2005)"
+
+msgid "Espenak & Meeus (2006)"
+msgstr ""
+
+msgid "Reijs (2006)"
+msgstr "Reijs (2006)"
+
+msgid "Banjevic (2006)"
+msgstr "Banjevic (2006)"
+
+msgid "Islam, Sadiq & Qureshi (2008, 2013)"
+msgstr "Islam、Sadiq 與 Qureshi (2008, 2013)"
+
+msgid "Custom equation of %1T"
+msgstr "%1T的選用公式"
+
+msgid "Display Options"
+msgstr "顯示選項"
+
+msgid "Constellation lines"
+msgstr "星座連線"
+
+msgid "Constellation art"
+msgstr "星座圖繪"
+
+msgid "Constellation labels"
+msgstr "星座名稱"
+
+msgid "Constellation boundaries"
+msgstr "星座界線"
+
+msgid "Custom equation for %1T"
+msgstr "用於 %1T 的選用公式"
+
+msgid "A typical equation for calculation of %1T looks like:"
+msgstr "計算 %1T 的典型公式如下所示:"
+
+msgid "where"
+msgstr "在"
+
+msgid "year"
+msgstr "年"
+
+msgid "Movement and Selection"
+msgstr "移動與選擇"
+
+msgid "GPS"
+msgstr ""
+
+msgid "Equatorial grid"
+msgstr "赤道座標格線"
+
+msgid "Azimuthal grid"
+msgstr "地平座標格線"
+
+msgid "Ecliptic line"
+msgstr "黃道線"
+
+msgid "Equator line"
+msgstr "赤道線"
+
+msgid "Meridian line"
+msgstr "子午線"
+
+msgid "Horizon line"
+msgstr "地平線"
+
+msgid "Equatorial J2000 grid"
+msgstr "赤道座標(J2000)格線"
+
+msgid "Ecliptic J2000 grid"
+msgstr "黃道座標 (J2000)格線"
+
+msgid "Galactic grid"
+msgstr "銀道座標格線"
+
+msgid "Galactic plane"
+msgstr "銀河平面"
+
+msgid "Below are listed only the actions with assigned keys. Further actions may be available via the \"%1\" button."
+msgstr "以下僅列出已設定快速鍵的動作，更多動作可點擊 「%1」 按鍵觀看。"
+
+msgid "Developers"
+msgstr "開發團隊"
+
+msgid "Project coordinator & lead developer: %1"
+msgstr "計畫協調與開發指導者: %1"
+
+msgid "Doc author/developer: %1"
+msgstr "說明文件撰寫: %1"
+
+msgid "Developer: %1"
+msgstr "開發者: %1"
+
+msgid "Continuous Integration: %1"
+msgstr "連續性整合: %1"
+
+msgid "Tester: %1"
+msgstr "測試者: %1"
+
+msgid "Past Developers"
+msgstr "過去開發人員"
+
+msgid "Several people have made significant contributions, but are no longer active. Their work has made a big difference to the project:"
+msgstr "有好幾位開發者曾經做出重大的貢獻; 雖然他們現在已較少投入。 他們的貢獻對這個計畫產生了很大的助力:"
+
+msgid "Graphic/other designer: %1"
+msgstr "視覺與其他設計: %1"
+
+msgid "OSX Developer: %1"
+msgstr "OSX 開發: %1"
+
+msgid "NE"
+msgstr "東北"
+
+msgid "SE"
+msgstr "東南"
+
+msgid "SW"
+msgstr "西南"
+
+msgid "NW"
+msgstr "西北"
+
+msgid "Daylight - not observable"
+msgstr ""
+
+msgid "Civil twilight"
+msgstr ""
+
+msgid "Nautical twilight"
+msgstr ""
+
+msgid "Astronomical twilight"
+msgstr ""
+
+msgid "Night - dark sky"
+msgstr ""
+
+msgid "Altitude %1° · Azimuth %2° (%3)"
+msgstr ""
+
+msgid "Visible now"
+msgstr ""
+
+msgid "Maximum altitude %1°"
+msgstr ""
+
+msgid "Unnamed"
+msgstr ""
+
+msgid "Observability"
+msgstr "可觀測性"
+
+msgid "Atmosphere"
+msgstr "大氣層"
+
+msgid "Fog"
+msgstr "霧氣"
+
+msgid "Cardinal points"
+msgstr "方位點"
+
+msgid "Ground"
+msgstr "地面"
+
+msgid "Author: "
+msgstr "作者: "
+
+msgid "Location: "
+msgstr "位置: "
+
+msgid ", %1 m"
+msgstr ""
+
+msgid "Planet: "
+msgstr "行星: "
+
+msgid "Landscape"
+msgstr "地景"
+
+msgid "Pick City"
+msgstr "城市"
+
+msgid "Pick Country"
+msgstr "國家"
+
+msgid "Filter"
+msgstr ""
+
+msgid "filter"
+msgstr ""
+
+msgid "Location"
+msgstr "位置"
+
+msgid "Use GPS"
+msgstr "GPS"
+
+msgid " (searching)"
+msgstr ""
+
+msgid "Name/City:"
+msgstr "地名/城市名稱:"
+
+msgid "Active · all year · ZHR %1"
+msgstr "全年活躍 · ZHR %1"
+
+msgid "Active · peak %1 · ZHR %2"
+msgstr "活躍 · 峰值 %1 · ZHR %2"
+
+msgid "Peak %1 · in %2 days · ZHR %3"
+msgstr "峰值 %1 · %2 天後 · ZHR %3"
+
+msgid "Radiant RA %1 · Dec %2° · now %3 up"
+msgstr "輻射點赤經 %1 · 赤緯 %2° · 目前高度 %3"
+
+msgid "Parent body: %1 · %2 km/s"
+msgstr "母體：%1 · %2 公里/秒"
+
+msgid "Activity is derived from the solar longitude. The radiant altitude is computed for the current location."
+msgstr "活動由太陽黃經推算，輻射點高度依目前位置計算。"
+
+msgid "Active now"
+msgstr "目前活躍"
+
+msgid "No major meteor shower is active at the moment."
+msgstr "目前沒有主要流星雨活動。"
+
+msgid "Upcoming peaks"
+msgstr "即將到來的峰值"
+
+msgid "Peak dates are approximate and refer to the local date."
+msgstr "峰值日期為近似值，依當地日期計算。"
+
+msgid "Provisional designation: %1"
+msgstr "臨時編號: %1"
+
+msgid "Apparent diameter: %1"
+msgstr "視直徑: %1"
+
+msgid "Magnitude"
+msgstr "星等"
+
+msgid "Opacity"
+msgstr "不透明度"
+
+msgid "photometric passband"
+msgstr "測光頻帶"
+
+msgid "reduced to"
+msgstr "減少至"
+
+msgid "by"
+msgstr "透過"
+
+msgid "Airmasses"
+msgstr "大氣質量"
+
+msgid "Type: <b>%1</b> (%2)"
+msgstr ""
+
+msgid "Surface brightness"
+msgstr "表面亮度"
+
+msgid "after extinction"
+msgstr "消光後"
+
+msgid "arc-min"
+msgstr "角分"
+
+msgid "arc-sec"
+msgstr "角秒"
+
+msgid "Size: %1 x %2"
+msgstr ""
+
+msgid "Size: %1"
+msgstr "大小: %1"
+
+msgid "circular form"
+msgstr "圓形"
+
+msgid "elliptical form"
+msgstr "橢圓形"
+
+msgid "irregular form"
+msgstr "不規則形"
+
+msgid "amorphous structure"
+msgstr "無定形結構"
+
+msgid "conventional structure"
+msgstr "常規結構"
+
+msgid "filamentary structure"
+msgstr "絲狀結構"
+
+msgid "undocumented form"
+msgstr "型態尚無記錄"
+
+msgid "undocumented structure"
+msgstr "結構尚無記錄"
+
+msgid "undocumented brightness"
+msgstr "亮度尚無記錄"
+
+msgid "undocumented type"
+msgstr "類型尚無記錄"
+
+msgid "galaxy"
+msgstr "星系"
+
+msgid "active galaxy"
+msgstr "活躍星系"
+
+msgid "radio galaxy"
+msgstr "電波星系"
+
+msgid "interacting galaxy"
+msgstr "交互作用星系"
+
+msgid "quasar"
+msgstr "類星體"
+
+msgid "star cluster"
+msgstr "星團"
+
+msgid "open star cluster"
+msgstr "疏散星團"
+
+msgid "globular star cluster"
+msgstr "球狀星團"
+
+msgid "stellar association"
+msgstr "星協"
+
+msgid "star cloud"
+msgstr "恆星雲"
+
+msgid "nebula"
+msgstr "星雲"
+
+msgid "planetary nebula"
+msgstr "行星狀星雲"
+
+msgid "dark nebula"
+msgstr "暗星雲"
+
+msgid "reflection nebula"
+msgstr "反射星雲"
+
+msgid "bipolar nebula"
+msgstr "雙極星雲"
+
+msgid "emission nebula"
+msgstr "發射星雲"
+
+msgid "cluster associated with nebulosity"
+msgstr "結合星雲的星團"
+
+msgid "HII region"
+msgstr "電離氫區"
+
+msgid "supernova remnant"
+msgstr "超新星殘骸"
+
+msgid "interstellar matter"
+msgstr "星際物質"
+
+msgid "emission object"
+msgstr "發射天體"
+
+msgid "BL Lac object"
+msgstr "蝎虎座BL型天體"
+
+msgid "blazar"
+msgstr "耀變體"
+
+msgid "molecular cloud"
+msgstr "分子雲"
+
+msgid "young stellar object"
+msgstr "初期恆星體"
+
+msgid "possible quasar"
+msgstr "疑似類星體"
+
+msgid "possible planetary nebula"
+msgstr "疑似行星狀星雲"
+
+msgid "protoplanetary nebula"
+msgstr "原行星雲"
+
+msgid "star"
+msgstr "恆星"
+
+msgid "symbiotic star"
+msgstr "共生星"
+
+msgid "emission-line star"
+msgstr "發射譜線星"
+
+msgid "supernova candidate"
+msgstr "超新星候選者"
+
+msgid "supernova remnant candidate"
+msgstr "超新星殘骸候選者"
+
+msgid "cluster of galaxies"
+msgstr "星系團"
+
+msgid "part of a galaxy"
+msgstr "星系的部份"
+
+msgid "region of the sky"
+msgstr "天空的區域"
+
+msgid "object of unknown nature"
+msgstr "未知天體"
+
+msgid "Deep-sky objects"
+msgstr "深空天體"
+
+msgid "Toggle DSO type filter"
+msgstr "切換深空天體類型篩選器"
+
+msgid "Select an object in the sky, then add it to the list. Mark entries as observed, tap an entry to go to it, or apply the list as a sky filter."
+msgstr ""
+
+msgid "File: %1"
+msgstr ""
+
+msgid "Entries: %1"
+msgstr ""
+
+msgid "Add selected object"
+msgstr ""
+
+msgid "Select an object that is not already in the list"
+msgstr ""
+
+msgid "Unmark"
+msgstr ""
+
+msgid "Observed"
+msgstr ""
+
+msgid "Remove"
+msgstr "删除"
+
+msgid "The list is empty."
+msgstr ""
+
+msgid "Apply as sky filter"
+msgstr ""
+
+msgid "Observing filter applied"
+msgstr ""
+
+msgid "Select list file"
+msgstr ""
+
+msgid "Tap again to clear the list"
+msgstr ""
+
+msgid "Clear list"
+msgstr "清空列表"
+
+msgid "Select an observing list"
+msgstr ""
+
+msgid "Text files (*.txt)"
+msgstr ""
+
+msgid "Oculars"
+msgstr "望遠鏡模擬"
+
+msgid "Ocular view"
+msgstr "望遠鏡模擬顯示"
+
+msgid "Oculars popup menu"
+msgstr "望遠鏡模擬的彈出式選單"
+
+msgid "Show crosshairs"
+msgstr "顯示十字准線"
+
+msgid "Image sensor frame"
+msgstr "影像感測器畫框"
+
+msgid "Toggle Oculars button bar"
+msgstr "切換望遠鏡模擬按鍵列"
+
+msgid "Select next telescope"
+msgstr "選取下一台望遠鏡"
+
+msgid "Select previous telescope"
+msgstr "選取前一台望遠鏡"
+
+msgid "Select next eyepiece"
+msgstr "選取下一個目鏡"
+
+msgid "Select previous eyepiece"
+msgstr "選取前一個目鏡"
+
+msgid "Rotate reticle pattern of the eyepiece clockwise"
+msgstr "順時鐘旋轉目鏡的標線圖案"
+
+msgid "Rotate reticle pattern of the eyepiece counterclockwise"
+msgstr "逆時鐘旋轉目鏡的標線圖案"
+
+msgid "The eyepiece configuration could not be loaded. Open the advanced settings page to check that data/default_ocular.ini is deployed."
+msgstr ""
+
+msgid "Eyepiece view"
+msgstr ""
+
+msgid "Show eyepiece view"
+msgstr ""
+
+msgid "Equipment"
+msgstr ""
+
+msgid "Telescope"
+msgstr ""
+
+msgid "Eyepiece"
+msgstr ""
+
+msgid "Barlow / corrector"
+msgstr ""
+
+msgid "Only zoom when an object is selected"
+msgstr ""
+
+msgid "Limit stellar magnitude"
+msgstr ""
+
+msgid "Hide grids and lines"
+msgstr ""
+
+msgid "Scale image circle to eyepiece field"
+msgstr ""
+
+msgid "Semi-transparent mask"
+msgstr ""
+
+msgid "Show angles in degrees, minutes, seconds"
+msgstr ""
+
+msgid "Shows the sky as if looking through a telescope eyepiece. (Only magnification and field of view are simulated.) It can also show a sensor frame and a Telrad sight."
+msgstr "顯示透過望遠鏡接目鏡觀看的天空(僅模擬視野與放大倍率)，它也可以顯示影像感測器畫框或是Telrad尋星鏡畫面。"
+
+msgid "Ecliptic Topocentric (of date): %1/%2"
+msgstr "地心黃道座標 (日期): %1/%2"
+
+msgid "Obliquity (of date, for Earth): %1"
+msgstr "轉軸傾角 (日期, 地球): %1"
+
+msgid "Apparent diameter: %1, with rings: %2"
+msgstr "視直徑r: %1, 含環: %2"
+
+msgid "Sidereal day: %1"
+msgstr "恆星日: %1"
+
+msgid "Mean solar day: %1"
+msgstr "平太陽日: %1"
+
+msgid "Phase Angle: %1"
+msgstr "相角: %1"
+
+msgid "Elongation: %1"
+msgstr "距角: %1"
+
+msgid "Phase: %1"
+msgstr "相: %1"
+
+msgid "Illuminated: %1%"
+msgstr "照明: %1%"
+
+msgid "Catalog #"
+msgstr ""
+
+msgid "International Designator"
+msgstr "國際衛星標識符"
+
+msgid "artificial satellite"
+msgstr "人造衛星"
+
+msgid "Approx. magnitude: <b>%1</b>"
+msgstr ""
+
+msgid "Range (km): %1"
+msgstr ""
+
+msgid "Range rate (km/s): %1"
+msgstr ""
+
+msgid "Altitude (km): %1"
+msgstr ""
+
+msgid "SubPoint (Lat./Long.): %1%2/%3%4"
+msgstr ""
+
+msgid "The satellite and the observer are in sunlight."
+msgstr ""
+
+msgid "The satellite is visible."
+msgstr ""
+
+msgid "The satellite is eclipsed."
+msgstr ""
+
+msgid "The satellite is not visible"
+msgstr ""
+
+msgid "%1 MHz (%2%3 kHz)"
+msgstr ""
+
+msgid "now"
+msgstr "現在"
+
+msgid "in %1 min"
+msgstr "%1 分鐘後"
+
+msgid "in %1 h"
+msgstr "%1 小時後"
+
+msgid "Catalog group"
+msgstr "衛星分組"
+
+msgid "No satellites"
+msgstr "無衛星"
+
+msgid "Sky window"
+msgstr "時間範圍"
+
+msgid "Next %1 hours"
+msgstr "未來 %1 小時"
+
+msgid "Minimum altitude"
+msgstr "最低高度"
+
+msgid "%1° above the horizon"
+msgstr "地平線上 %1°"
+
+msgid "Upcoming passes"
+msgstr "即將過境"
+
+msgid "No passes found. Try a wider time window or a lower minimum altitude."
+msgstr "未找到過境。請嘗試更長的時間範圍或更低的最低高度。"
+
+msgid "Rise %1 · max %2° at %3 · set %4"
+msgstr "升起 %1 · %3 最高 %2° · 落下 %4"
+
+msgid "%1 · %2 min above %3°"
+msgstr "%1 · 高於 %3° 持續 %2 分鐘"
+
+msgid "Geometric passes above the horizon. Earth's shadow and brightness are not taken into account."
+msgstr "僅計算地平線以上的幾何過境，未考慮地球陰影和亮度。"
+
+msgid "Satellites"
+msgstr "人造衛星"
+
+msgid "Satellite labels"
+msgstr "人造衛星標籤"
+
+msgid "Satellite hints"
+msgstr "人造衛星提示"
+
+msgid "visual"
+msgstr "可視的"
+
+msgid "scientific"
+msgstr "科學"
+
+msgid "communications"
+msgstr "通訊"
+
+msgid "navigation"
+msgstr "導航"
+
+msgid "amateur"
+msgstr "業餘無線電"
+
+msgid "weather"
+msgstr "氣象"
+
+msgid "geostationary"
+msgstr "與地球同步"
+
+msgid "non-operational"
+msgstr "不再運作"
+
+msgid "gps"
+msgstr "全球定位系統(gps)"
+
+msgid "iridium"
+msgstr ""
+
+msgid "The Hubble Space Telescope"
+msgstr "哈伯(Hubble)太空望遠鏡"
+
+msgid "The International Space Station"
+msgstr "國際太空站(ISS)"
+
+msgid "quickrun..."
+msgstr ""
+
+msgid "selected text"
+msgstr ""
+
+msgid "clear text"
+msgstr ""
+
+msgid "clear images"
+msgstr ""
+
+msgid "natural"
+msgstr ""
+
+msgid "starchart"
+msgstr ""
+
+msgid "Load Script"
+msgstr "載入腳本(Script)"
+
+msgid "Script Files"
+msgstr ""
+
+msgid "Save Script"
+msgstr "儲存腳本(Script)"
+
+msgid "Select Script Includ Directory"
+msgstr ""
+
+msgid "Simbad Lookup Error"
+msgstr "Simbad 搜尋錯誤"
+
+msgid "Simbad Lookup"
+msgstr "Simbad 搜尋"
+
+msgid "University of Strasbourg (France)"
+msgstr "斯特拉斯堡(Strasbourg)大學(法國)"
+
+msgid "Harvard University (USA)"
+msgstr ""
+
+msgid "Search"
+msgstr "搜尋"
+
+msgid "Sensors"
+msgstr "感測器"
+
+msgid "Settings"
+msgstr "設置"
+
+msgid "Date and Time"
+msgstr "日期與時間"
+
+msgid "View"
+msgstr "檢視"
+
+msgid "Starlore"
+msgstr "星空述語"
+
+msgid "★商店★"
+msgstr ""
+
+msgid "Action"
+msgstr "動作"
+
+msgid "Primary shortcut"
+msgstr "主要快速鍵"
+
+msgid "Alternative shortcut"
+msgstr "替代的快速鍵"
+
+msgid "Network error"
+msgstr "網路錯誤"
+
+msgid "Error parsing position"
+msgstr "位置解析錯誤"
+
+msgid "Querying"
+msgstr "正在查詢"
+
+msgid "Error"
+msgstr "錯誤"
+
+msgid "Not found"
+msgstr "找不到"
+
+msgid "Found"
+msgstr "已找到"
+
+msgid "Meridian"
+msgstr "子午線"
+
+msgid "Ecliptic"
+msgstr "黃道座標系"
+
+msgid "Equator"
+msgstr "赤道"
+
+msgid "Horizon"
+msgstr "地平圈"
+
+msgid "Galactic Plane"
+msgstr "銀河平面"
+
+msgid "Planet labels"
+msgstr "行星標籤"
+
+msgid "Planet orbits"
+msgstr "行星軌道"
+
+msgid "Planet trails"
+msgstr "行星軌跡"
+
+msgid "Planet markers"
+msgstr "行星標記"
+
+msgid "Solar System Editor"
+msgstr "太陽系編輯器"
+
+msgid "An interface for adding asteroids and comets to Stellarium. It can download object lists from the Minor Planet Center's website and perform searches in its online database."
+msgstr "這是將小行星和彗星資料加入 Stellarium 的介面，它可以從 Minor Planet Center 網站下載天體列表並可搜尋它的線上資料庫。"
+
+msgid "SpaceShip"
+msgstr "太空船"
+
+msgid "Stars"
+msgstr "恆星"
+
+msgid "Stars labels"
+msgstr "恆星標籤"
+
+msgid "eruptive variable star"
+msgstr "爆發變星"
+
+msgid "pulsating variable star"
+msgstr "脈動變星"
+
+msgid "rotating variable star"
+msgstr "自轉變星"
+
+msgid "cataclysmic variable star"
+msgstr "激變型變星"
+
+msgid "eclipsing binary system"
+msgstr "食雙星系統"
+
+msgid "variable star"
+msgstr "變星"
+
+msgid "double star"
+msgstr "雙星"
+
+msgid "Type: <b>%1, %2</b>"
+msgstr ""
+
+msgid "Color Index (B-V): <b>%2</b>"
+msgstr ""
+
+msgid "Magnitude range: <b>%1</b>%2<b>%3</b> (Photometric system: %4)"
+msgstr ""
+
+msgid "Magnitude range: <b>%1</b>%2<b>%3/%4</b> (Photometric system: %5)"
+msgstr ""
+
+msgid "Distance: %1 Light Years"
+msgstr "距離: %1 光年"
+
+msgid "Spectral Type: %1"
+msgstr "光譜型: %1"
+
+msgid "Parallax: %1\""
+msgstr "視差: %1\""
+
+msgid "Epoch for minimum light: %1 JD"
+msgstr ""
+
+msgid "Epoch for maximum light: %1 JD"
+msgstr ""
+
+msgid "Period: %1 days"
+msgstr ""
+
+msgid "Next minimum light: %1 UTC"
+msgstr ""
+
+msgid "Next maximum light: %1 UTC"
+msgstr ""
+
+msgid "Duration of eclipse: %1%"
+msgstr ""
+
+msgid "Rising time: %1%"
+msgstr ""
+
+msgid "Night mode"
+msgstr "夜視模式"
+
+msgid "Increase time speed"
+msgstr "加快時間速度"
+
+msgid "Decrease time speed"
+msgstr "減少時間速率"
+
+msgid "Increase time speed (a little)"
+msgstr "加快時間速度 (微調)"
+
+msgid "Decrease time speed (a little)"
+msgstr "減少時間速率 (微調)"
+
+msgid "Set normal time rate"
+msgstr "正常時間速度"
+
+msgid "Set time rate to zero"
+msgstr "調整時間速率至零"
+
+msgid "Set time to now"
+msgstr "時間回到現在"
+
+msgid "Add 1 solar hour"
+msgstr "增加 1 太陽時"
+
+msgid "Add 1 solar day"
+msgstr "增加 1 太陽日"
+
+msgid "Add 1 solar week"
+msgstr "增加 1 太陽週"
+
+msgid "Subtract 1 solar hour"
+msgstr "減少 1 太陽時"
+
+msgid "Subtract 1 solar day"
+msgstr "減少 1 太陽日"
+
+msgid "Subtract 1 solar week"
+msgstr "減少 1 太陽週"
+
+msgid "Add 1 sidereal day"
+msgstr "增加 1 恆星日"
+
+msgid "Add 1 sidereal week"
+msgstr "增加 1 恆星週"
+
+msgid "Add 1 sidereal month"
+msgstr "增加 1 恆星月"
+
+msgid "Add 1 sidereal year"
+msgstr "增加 1 恆星年"
+
+msgid "Add 1 sidereal century"
+msgstr ""
+
+msgid "Add 1 synodic month"
+msgstr "增加 1 朔望月"
+
+msgid "Add 1 draconic month"
+msgstr "增加 1 交點月"
+
+msgid "Add 1 draconic year"
+msgstr "增加 1 交點年"
+
+msgid "Add 1 anomalistic month"
+msgstr "增加 1 近點月"
+
+msgid "Add 1 mean tropical month"
+msgstr "增加 1 平回歸月"
+
+msgid "Add 1 mean tropical year"
+msgstr "增加 1 平回歸年"
+
+msgid "Add 1 mean tropical century"
+msgstr ""
+
+msgid "Subtract 1 sidereal day"
+msgstr "減少 1 恆星日"
+
+msgid "Subtract 1 sidereal week"
+msgstr "減少 1 恆星週"
+
+msgid "Subtract 1 sidereal month"
+msgstr "減少 1 恆星月"
+
+msgid "Subtract 1 sidereal year"
+msgstr "減少 1 恆星年"
+
+msgid "Subtract 1 sidereal century"
+msgstr ""
+
+msgid "Subtract 1 synodic month"
+msgstr "減少 1 朔望月"
+
+msgid "Subtract 1 draconic month"
+msgstr "減少 1 交點月"
+
+msgid "Subtract 1 draconic year"
+msgstr "減少 1 交點年"
+
+msgid "Subtract 1 anomalistic month"
+msgstr "減少 1 近點月"
+
+msgid "Subtract 1 mean tropical month"
+msgstr "減少 1 平回歸月"
+
+msgid "Subtract 1 mean tropical year"
+msgstr "減少 1 平回歸年"
+
+msgid "Subtract 1 mean tropical century"
+msgstr ""
+
+msgid "Set home planet to selected planet"
+msgstr "將選擇的行星設為「家」行星"
+
+msgid "Go to home"
+msgstr "返回預設位置"
+
+msgid "Flip scene horizontally"
+msgstr "水平翻轉"
+
+msgid "Flip scene vertically"
+msgstr "垂直翻轉"
+
+msgid "Update Comets (automatic)"
+msgstr ""
+
+msgid "Update Comets (MPC only)"
+msgstr ""
+
+msgid "Apply Observing Filter"
+msgstr ""
+
+msgid "Correction is disabled. Use only if you know what you are doing!"
+msgstr "禁止修正，僅使用於您瞭解您在做什麼！"
+
+msgid "This historical formula was obtained by C. Schoch in 1931 and was used by G. Henriksson in his article <em>Einstein's Theory of Relativity Confirmed by Ancient Solar Eclipses</em> (%1). See for more info %2here%3."
+msgstr "這個古老公式是由C. Schoch於1931年的得到的，被G. Henriksson使用在他的論文<em>Einstein's Theory of Relativity Confirmed by Ancient Solar Eclipses</ em>(%1)。要了解更多信息，請點擊%2這裡%3。"
+
+msgid "This empirical equation was published by G. M. Clemence in the article <em>On the system of astronomical constants</em> (%1)."
+msgstr "這個經驗方程式被發表於G. M. Clemence的論文<em>On the system of astronomical constants</em>(%1)。"
+
+msgid "This formula is based on a study of post-1650 observations of the Sun, the Moon and the planets by Spencer Jones (%1) and used by Jean Meeus in his <em>Astronomical Formulae for Calculators</em>. It was also adopted in the PC program SunTracker Pro."
+msgstr "這個公式是基於Spencer Jones (%1) 對1650年後期太陽，月球以及行星觀測的研究所得，並被Jean Meeus在他的<em>Astronomical Formulae for Calculators</ em>書中使用。它也被使用於電腦程式 SunTracker Pro中。"
+
+msgid "This is a slightly modified version of the IAU (1952) formula which was adopted in the <em>Astronomical Ephemeris</em> and in the <em>Canon of Solar Eclipses</em> by Mucke & Meeus (1983)."
+msgstr "這是一個由Mucke & Meeus (1983)對 IAU (1952)公式進行稍微修正後的版本，並被<em>Astronomical Ephemeris</em>和<em>Canon of Solar Eclipses</em>書中採用。"
+
+msgid "The tables of Tuckerman (1962, 1964) list the positions of the Sun, the Moon and the planets at 5- and 10-day intervals from 601 BCE to 1649 CE. The same relation was also implicitly adopted in the syzygy tables of Goldstine (1973)."
+msgstr "Tuckerman (1962, 1964)的這個表格詳列太陽、月亮、行星從西元前 601 年到西元 1649 年，每5天和每10天的間格位置。  Goldstine (1973)在他的朔望表格也未明示的採用相同的關係。"
+
+msgid "This equation was published by P. M. Muller and F. R. Stephenson in the article <em>The accelerations of the earth and moon from early astronomical observations</em> (%1)."
+msgstr "這個方程式發表於 P. M. Muller 和 F. R. Stephenson 的論文<em>The accelerations of the earth and moon from early astronomical observations</em> (%1) 。"
+
+msgid "This equation was published by F. R. Stephenson in the article <em>Pre-Telescopic Astronomical Observations</em> (%1)."
+msgstr "這個方程式發表於 F. R. Stephenson 的論文<em>Pre-Telescopic Astronomical Observations</em> (%1) 。"
+
+msgid "This 12th-order polynomial equation (outdated and superseded by Schmadel & Zech (1988)) was published by L. D. Schmadel and G. Zech in the article <em>Polynomial approximations for the correction delta T E.T.-U.T. in the period 1800-1975</em> (%1) as fit through data published by Brouwer (1952)."
+msgstr "這個12階多項方程式(已過時並由 Schmadel 和 Zech (1988) 取代)發表於 L. D. Schmadel 和 G. Zech 的論文<em>Polynomial approximations for the correction delta T E.T.-U.T. in the period 1800-1975</em> (%1) ，它與Brouwer (1952)所公布的數據相吻合。"
+
+msgid "This algorithm was adopted in P. Bretagnon & L. Simon's <em>Planetary Programs and Tables from -4000 to +2800</em> (1986) and in the PC planetarium program RedShift."
+msgstr "這個運算式被 P. Bretagnon 和 L. Simon 的論文<em>Planetary Programs and Tables from -4000 to +2800</em>(1986) 和星象儀軟體 RedShift 所採用。"
+
+msgid "This formula was published by F. R. Stephenson and L. V. Morrison in the article <em>Long-term changes in the rotation of the earth - 700 B.C. to A.D. 1980</em> (%1)."
+msgstr "這個公式發表於 F. R. Stephenson 和 L. V. Morrison 的論文<em>Long-term changes in the rotation of the earth - 700 B.C. to A.D. 1980</em> (%1) 。"
+
+msgid "This algorithm is used in the PC planetarium program Guide 7."
+msgstr ""
+
+msgid "This algorithm was given by F. Espenak in his <em>Fifty Year Canon of Solar Eclipses: 1986-2035</em> (1987) and in his <em>Fifty Year Canon of Lunar Eclipses: 1986-2035</em> (1989)."
+msgstr "這個運算式由F. Espenak在他的論文<em>Fifty Year Canon of Solar Eclipses: 1986-2035</em> (1987) 和<em>Fifty Year Canon of Lunar Eclipses: 1986-2035</em> (1989)中所提供 。"
+
+msgid "This formula was obtained by K.M. Borkowski (%1) from an analysis of 31 solar eclipse records dating between 2137 BCE and 1715 CE."
+msgstr "這個公式由K.M. Borkowski (%1)對 2137 BCE 到 1715 CE 之間的31次日食數據分析中獲得。"
+
+msgid "This 12th-order polynomial equation was published by L. D. Schmadel and G. Zech in the article <em>Empirical Transformations from U.T. to E.T. for the Period 1800-1988</em> (%1) as data fit through values given by Stephenson & Morrison (1984)."
+msgstr "這個12階多項式方程式發表於 L. D. Schmadel  和 G. Zech 的論文<em>Empirical Transformations from U.T. to E.T. for the Period 1800-1988</em> (%1) ，其值合於 Stephenson 和 Morrison (1984)所給出的數值。"
+
+msgid "This formula was adopted by M. Chapront-Touze & J. Chapront in the shortened version of the ELP 2000-85 lunar theory in their <em>Lunar Tables and Programs from 4000 B.C. to A.D. 8000</em> (1991)."
+msgstr "這個公式由 M. Chapront-Touze 和 J. Chapront 在他們的論文<em>Lunar Tables and Programs from 4000 B.C. to A.D. 8000</em> (1991) 中的 ELP 2000-85月球理論簡潔版採用。"
+
+msgid "This equation was published by F. R. Stephenson and L. V. Morrison in the article <em>Long-Term Fluctuations in the Earth's Rotation: 700 BC to AD 1990</em> (%1)."
+msgstr "這個方程式發表於 F. R. Stephenson 和 L. V. Morrison 的論文<em>Long-Term Fluctuations in the Earth's Rotation: 700 BC to AD 1990</em>(%1)。"
+
+msgid "F. R. Stephenson published this formula in his book <em>Historical Eclipses and Earth's Rotation</em> (%1)."
+msgstr "F. R. Stephenson 在他的<em>Historical Eclipses and Earth's Rotation</em>(%1)書中發表這個公式。"
+
+msgid "From J. Meeus, <em>Astronomical Algorithms</em> (2nd ed., 1998), and widely used. Table for 1620..2000, and includes a variant of Chapront, Chapront-Touze & Francou (1997) for dates outside 1620..2000."
+msgstr "取自 J. Meeus被廣泛使用的<em>Astronomical Algorithms</em>] (2nd ed., 1998) 一書中的1620到2000年列表並包含Chapront變數(Chapront-Touze & Francou (1997) 1620..2000以外的日期)。"
+
+msgid "The JPL Solar System Dynamics Group of the NASA Jet Propulsion Laboratory use this formula in their interactive website %1JPL Horizons%2."
+msgstr "美國航太總署的噴氣推進實驗室將這個公式應用在他們的互動式網站%1JPL Horizons%2。"
+
+msgid "This polynome was published by J. Meeus and L. Simons in article <em>Polynomial approximations to Delta T, 1620-2000 AD</em> (%1)."
+msgstr "此多項式由 J. Meeus 和 L. Simons 發表在他們的文章<em>Polynomial approximations to Delta T, 1620-2000 AD</em>(%1)。"
+
+msgid "The fourth edition of O. Montenbruck & T. Pfleger's <em>Astronomy on the Personal Computer</em> (2000) provides simple 3rd-order polynomial data fits for the recent past."
+msgstr "在 O. Montenbruck 和 T. Pfleger 第四版的《個人電腦上的天文》[<em>Astronomy on the Personal Computer</em>] (2000) 書中證明一個簡單的三階多項式資料可以符合最近發生過的數據。"
+
+msgid "E. M. Reingold & N. Dershowitz present this polynomial data fit in <em>Calendrical Calculations</em> (3rd ed. 2007) and in their <em>Calendrical Tabulations</em> (2002). It is based on Jean Meeus' <em>Astronomical Algorithms</em> (1991)."
+msgstr ""
+
+msgid "This important solution was published by L. V. Morrison and F. R. Stephenson in article <em>Historical values of the Earth's clock error %1T and the calculation of eclipses</em> (%2) with addendum in (%3)."
+msgstr "這個重要的解答是由 L. V. Morrison 和 F. R. Stephenson發表於論文 <em>Historical values of the Earth's clock error %1T and the calculation of eclipses</em> (%2) with addendum in (%3) 。"
+
+msgid "From the Length of Day (LOD; as determined by Stephenson & Morrison (%2)), Victor Reijs derived a %1T formula by using a Simplex optimisation with a cosine and square function. This is based on a possible periodicy described by Stephenson (%2). See for more info %3here%4."
+msgstr "依據一日的長度(LOD; 由 Stephenson 和 Morrison (%2)所定義)，Victor Reijs 使用一個包含餘弦和平方函數的單體最佳化，此乃基於一個由Stephenson (%2)所描述的可能周期(詳見%3here%4)，推導出一個 %1T 公式。"
+
+msgid "This solution by F. Espenak and J. Meeus, based on Morrison & Stephenson (2004) and a polynomial fit through tabulated values for 1600-2000, is used for the %1NASA Eclipse Web Site%2 and in their <em>Five Millennium Canon of Solar Eclipses: -1900 to +3000</em> (2006). This formula is also used in the solar, lunar and planetary ephemeris program SOLEX."
+msgstr ""
+
+msgid "Used by default."
+msgstr "預設使用"
+
+msgid "This solution by B. Banjevic, based on Stephenson & Morrison (1984), was published in article <em>Ancient eclipses and dating the fall of Babylon</em> (%1)."
+msgstr "此修正由B. Banjevic提供, 基於Stephenson & Morrison (1984), 並發表在<em>Ancient eclipses and dating the fall of Babylon</em> (%1)."
+
+msgid "This solution by S. Islam, M. Sadiq and M. S. Qureshi, based on Meeus & Simons (2000), was published in article <em>Error Minimization of Polynomial Approximation of DeltaT</em> (%1) and revisited by Sana Islam in 2013."
+msgstr "此修正由S. Islam, M. Sadiq 及 M. S. Qureshi提供, 基於Stephenson & Morrison (1984), 並發表在<em>Error Minimization of Polynomial Approximation of DeltaT</em> (%1) 及由 Sana Islam 在2013年審視."
+
+msgid "This is a quadratic formula for calculation of %1T with coefficients defined by the user."
+msgstr "這是一個為計算 %1T 的二次項公式，係數由使用者決定。"
+
+msgid "with meaningless values outside this range"
+msgstr ""
+
+msgid "with a mean error of less than one second, max. error 1.9s, and meaningless values outside this range"
+msgstr ""
+
+msgid "with zero values outside this range"
+msgstr "此範圍之外的值為零"
+
+msgid "with a typical 1-second accuracy and zero values outside this range"
+msgstr "精確度一般在一秒內，超出該範圍的值為零"
+
+msgid "Valid range of usage: between years %1 and %2, %3."
+msgstr "正確的使用範圍: 在 %1 與 %2, %3 之間"
+
+msgid "Valid range of usage: between years %1 and %2."
+msgstr "正確的使用範圍: 在 %1 與 %2 之間"
+
+msgid "Stellarium"
+msgstr ""
+
+msgid "Windows"
+msgstr "視窗"
+
+msgid "Miscellaneous"
+msgstr "其他"
+
+msgid "Quit"
+msgstr "離開"
+
+msgid "Speed up the script execution rate"
+msgstr "加快 Script 執行速度"
+
+msgid "Slow down the script execution rate"
+msgstr "減慢 Script 執行速度"
+
+msgid "Set the normal script execution rate"
+msgstr "正常 Script 執行速度"
+
+msgid "Stop script execution"
+msgstr "停止 Script 執行"
+
+msgid "Pause script execution"
+msgstr "暫停 Script 執行"
+
+msgid "Resume script execution"
+msgstr "繼續 Script 執行"
+
+msgid "Script console window"
+msgstr "Script 主控台視窗"
+
+msgid "Help window"
+msgstr "說明"
+
+msgid "Configuration window"
+msgstr "設定視窗"
+
+msgid "Search window"
+msgstr "搜尋"
+
+msgid "Sky and viewing options window"
+msgstr "星空與顯示選項"
+
+msgid "Date/time window"
+msgstr "日期/時間"
+
+msgid "Location window"
+msgstr "觀測位置"
+
+msgid "Shortcuts window"
+msgstr "快速鍵視窗"
+
+msgid "Copy selected object information to clipboard"
+msgstr "複製選擇天體的資訊到剪貼板"
+
+msgid "Toggle visibility of GUI"
+msgstr "切換顯示圖形操作介面"
+
+msgid "Auto hide horizontal button bar"
+msgstr "自動隱藏水平工具列"
+
+msgid "Auto hide vertical button bar"
+msgstr "自動隱藏垂直工具列"
+
+msgid "Switch between equatorial and azimuthal mount"
+msgstr "在赤道儀與經緯儀間切換"
+
+msgid "Center on selected object"
+msgstr "將選取天體置中"
+
+msgid "Zoom in on selected object"
+msgstr "放大已選取的天體"
+
+msgid "Zoom out"
+msgstr "縮小"
+
+msgid "Track object"
+msgstr "追蹤天體"
+
+msgid "RA/DE (J2000): %1/%2"
+msgstr "赤經/赤緯 (J2000): %1/%2"
+
+msgid "RA/DE (of date): %1/%2"
+msgstr "赤經/赤緯 (日期): %1/%2"
+
+msgid "Galactic longitude/latitude: %1/%2"
+msgstr ""
+
+msgid "Hour angle/DE: %1/%2"
+msgstr "時角/赤緯: %1/%2"
+
+msgid "(apparent)"
+msgstr "(視)"
+
+msgid "Az/Alt: %1/%2"
+msgstr "方位角/高度角: %1/%2"
+
+msgid "Maximum FOV: "
+msgstr "最大視野(FOV): "
+
+msgid "Cylinder"
+msgstr "圓柱"
+
+msgid "The full name of this projection mode is <i>cylindrical equidistant projection</i>. With this projection all parallels are equally spaced."
+msgstr "這個投影法的全名是<i>等距圓柱投影</i>。 所有經緯線的投影都是相同距離。"
+
+msgid "Equal Area"
+msgstr "等面積"
+
+msgid "The full name of this projection method is, <i>Lambert azimuthal equal-area projection</i>. It preserves the area but not the angle."
+msgstr "這種投影法的全名是 <i>Lambert 等面積方位投影法</i>. 這種投影法是維持面積而非角度。"
+
+msgid "Fish-eye"
+msgstr "魚眼"
+
+msgid "In fish-eye projection, or <i>azimuthal equidistant projection</i>, straight lines become curves when they appear a large angular distance from the centre of the field of view (like the distortions seen with very wide angle camera lenses)."
+msgstr "魚眼投影法或稱為<i>等距方位投影法</i>，當直線距離中心的角度很大時會變成曲線 (像是從廣角鏡頭看出去所見到的變形)。"
+
+msgid "Hammer-Aitoff"
+msgstr "Hammer-Aitoff"
+
+msgid "The Hammer projection is an equal-area map projection, described by Ernst Hammer in 1892 and directly inspired by the Aitoff projection."
+msgstr "Hammer 投影法屬於等面積投影法，1892 年由 Ernst Hammer 基於 Aitoff 投影法啟發後所提出。"
+
+msgid "Mercator"
+msgstr "麥卡托（Mercator）"
+
+msgid "The mercator projection is one of the most used world map projection. It preserves direction and shapes but distorts size, in an increasing degree away from the equator."
+msgstr "麥卡托投影是世界上最常用的投影之一。它維持方向和形狀但扭曲大小，離赤道愈遠的緯線間隔愈大。"
+
+msgid "Orthographic"
+msgstr "正射"
+
+msgid "Orthographic projection is related to perspective projection, but the point of perspective is set to an infinite distance."
+msgstr "正射投影類似透視投影，但是投影點位在無限遠的距離。"
+
+msgid "Perspective"
+msgstr "透視"
+
+msgid "Perspective projection keeps the horizon a straight line. The mathematical name for this projection method is <i>gnomonic projection</i>."
+msgstr "維持地平線為平直線的透視投影。這種透視方法的數學學名為<i>磬折形投影法</i>."
+
+msgid "Stereographic"
+msgstr "球極"
+
+msgid "Stereographic projection is known since the antiquity and was originally known as the planisphere projection. It preserves the angles at which curves cross each other but it does not preserve area."
+msgstr "立體繪圖法原稱為星座盤投影法。他保留曲線交會的角度而不是面積的大小。（另譯為赤平投影法）"
+
+msgid "Scripts"
+msgstr "腳本(Scripts)"
+
+msgid "Deep-sky objects background images"
+msgstr "深空天體背景圖像"
+
+msgid "商店"
+msgstr ""
+
+msgid "天文器材与观测指导"
+msgstr ""
+
+msgid "获取天文观测指导"
+msgstr ""
+
+msgid "点击按钮将在浏览器中打开链接"
+msgstr ""
+
+msgid "The Telrad sight draws concentric circles around the centre of the view, matching a real Telrad finder."
+msgstr ""
+
+msgid "Sight"
+msgstr ""
+
+msgid "Show Telrad sight"
+msgstr ""
+
+msgid "Automatically zoom to fit the rings"
+msgstr ""
+
+msgid "Ring diameters"
+msgstr ""
+
+msgid "Inner ring (°)"
+msgstr ""
+
+msgid "Middle ring (°)"
+msgstr ""
+
+msgid "Outer ring (°)"
+msgstr ""
+
+msgid "Real time"
+msgstr ""
+
+msgid "Stopped"
+msgstr "停止"
+
+msgid "Advance to night at startup"
+msgstr ""
+
+msgid "Digitized Sky Survey (TOAST)"
+msgstr "數位巡天(TOAST)"
+
+msgid "Displayed amount"
+msgstr ""
+
+msgid "Hints amount"
+msgstr ""
+
+msgid "Labels amount"
+msgstr ""
+
+msgid "Visibility limits"
+msgstr ""
+
+msgid "Magnitude limit"
+msgstr ""
+
+msgid "Faintest magnitude"
+msgstr ""
+
+msgid "Angular size limit"
+msgstr ""
+
+msgid "Between %1' and %2'"
+msgstr ""
+
+msgid "Catalogs"
+msgstr ""
+
+msgid "Other"
+msgstr "其他"
+
+msgid "Observing"
+msgstr ""
+
+msgid "Object types"
+msgstr ""
+
+msgid "Use type filter"
+msgstr ""
+
+msgid "Galaxies"
+msgstr "星系"
+
+msgid "Active galaxies"
+msgstr "活躍星系"
+
+msgid "Interacting galaxies"
+msgstr "交互作用星系"
+
+msgid "Open clusters"
+msgstr ""
+
+msgid "Globular clusters"
+msgstr ""
+
+msgid "Bright nebulae"
+msgstr "明亮星雲"
+
+msgid "Dark nebulae"
+msgstr "暗星雲"
+
+msgid "Planetary nebulae"
+msgstr "行星狀星雲"
+
+msgid "Hydrogen regions"
+msgstr "氫區"
+
+msgid "Supernova remnants"
+msgstr "超新星殘骸"
+
+msgid "Galaxy clusters"
+msgstr ""
+
+msgid "Labels and outlines"
+msgstr ""
+
+msgid "Proportional hints"
+msgstr ""
+
+msgid "Outlines"
+msgstr ""
+
+msgid "Additional names"
+msgstr ""
+
+msgid "Use designations as labels"
+msgstr ""
+
+msgid "Use surface brightness"
+msgstr "使用表面亮度"
+
+msgid "View Sky"
+msgstr ""
+
+msgid "View DSO"
+msgstr ""
+
+msgid "No description"
+msgstr "沒有說明"
+
+msgid "No shooting stars"
+msgstr "無流星"
+
+msgid "Normal rate"
+msgstr "正常速率"
+
+msgid "Standard Perseids rate"
+msgstr "標準英仙座流星雨頻率"
+
+msgid "Meteor storm rate"
+msgstr "流星暴速率"
+
+msgid "Exceptional Leonid rate"
+msgstr "超量獅子座流星雨"
+
+msgid "Highest rate ever (1966 Leonids)"
+msgstr "至今最高頻率 (1966 獅子座流星雨)"
+
+msgid "Sky view"
+msgstr ""
+
+msgid "Sky display"
+msgstr ""
+
+msgid "Telrad circles"
+msgstr ""
+
+msgid "Background survey"
+msgstr ""
+
+msgid "Digitized Sky Survey"
+msgstr ""
+
+msgid "Projection"
+msgstr "投影方式"
+
+msgid "Flip horizontally"
+msgstr ""
+
+msgid "Flip vertically"
+msgstr ""
+
+msgid "Equatorial mount"
+msgstr "赤道儀"
+
+msgid "Rendering"
+msgstr ""
+
+msgid "Light pollution"
+msgstr "光害"
+
+msgid "Milky Way brightness"
+msgstr "銀河亮度"
+
+msgid "Line thickness"
+msgstr "線條粗細"
+
+msgid "It is daytime, fast forward time until..."
+msgstr ""
+
+msgid "Open Quick Bar"
+msgstr ""
+
+msgid "GPS..."
+msgstr ""
+
+msgid "Drag sky to move in time"
+msgstr ""
+
+msgid "Io"
+msgstr "木衛一 (伊奧)"
+
+msgid "Lao"
+msgstr "遼國"
+
+msgid "Nix"
+msgstr "冥衛二"
+
+msgid "Sao"
+msgstr "海衛十一"
+
+msgid "Sun"
+msgstr "太陽"
+
+msgid "Amor"
+msgstr "阿莫爾"
+
+msgid "Chad"
+msgstr "查德"
+
+msgid "Cuba"
+msgstr "古巴"
+
+msgid "Eris"
+msgstr "鬩神星"
+
+msgid "Eros"
+msgstr "愛神星"
+
+msgid "Fiji"
+msgstr "斐濟"
+
+msgid "Guam"
+msgstr "管道"
+
+msgid "Hebe"
+msgstr "韶神星"
+
+msgid "Iran"
+msgstr "伊朗"
+
+msgid "Iraq"
+msgstr "伊拉克"
+
+msgid "Iris"
+msgstr "虹神星"
+
+msgid "Juno"
+msgstr "婚神星"
+
+msgid "Leda"
+msgstr "木衛十三"
+
+msgid "Mali"
+msgstr "馬利"
+
+msgid "Mars"
+msgstr "火星"
+
+msgid "Moon"
+msgstr "月球"
+
+msgid "Neso"
+msgstr "海衛十三"
+
+msgid "Niue"
+msgstr "紐埃"
+
+msgid "Oman"
+msgstr "阿曼"
+
+msgid "Peru"
+msgstr "秘魯"
+
+msgid "Rhea"
+msgstr "土衛五 (麗雅)"
+
+msgid "Sami"
+msgstr "薩米語"
+
+msgid "Togo"
+msgstr "多哥"
+
+msgid "Turkmenistan"
+msgstr "土庫曼"
+
+msgid "Philippines"
+msgstr "菲律賓"
+
+msgid "Tajikistan"
+msgstr "塔吉克"
+
+msgid "Zimbabwe"
+msgstr "辛巴威"
+
+msgid "Ariel"
+msgstr "天衛一"
+
+msgid "Aruba"
+msgstr "阿魯巴"
+
+msgid "Benin"
+msgstr "貝南"
+
+msgid "Aztec"
+msgstr "阿茲特克"
+
+msgid "Carme"
+msgstr "木衛十一"
+
+msgid "Ceres"
+msgstr "穀神星"
+
+msgid "Democratic People's Republic of Korea"
+msgstr "北韓"
+
+msgid "Polynesian"
+msgstr "玻里尼西亞"
+
+msgid "Chile"
+msgstr "智利"
+
+msgid "China"
+msgstr "中國"
+
+msgid "Dione"
+msgstr "土衛四 (戴奧妮)"
+
+msgid "Earth"
+msgstr "地球"
+
+msgid "Egypt"
+msgstr "埃及"
+
+msgid "Elara"
+msgstr "木衛七"
+
+msgid "Flora"
+msgstr "花神星"
+
+msgid "Gabon"
+msgstr "加彭"
+
+msgid "Ghana"
+msgstr "迦納"
+
+msgid "Haiti"
+msgstr "海地"
+
+msgid "India"
+msgstr "印度"
+
+msgid "Inuit"
+msgstr "因努伊特"
+
+msgid "Japan"
+msgstr "日本"
+
+msgid "Italy"
+msgstr "意大利"
+
+msgid "Kenya"
+msgstr "肯亞"
+
+msgid "Macau"
+msgstr "澳門"
+
+msgid "Malta"
+msgstr "馬耳他"
+
+msgid "Maori"
+msgstr "毛利"
+
+msgid "Metis"
+msgstr "木衛十六"
+
+msgid "Mimas"
+msgstr "土衛一 (邁馬斯)"
+
+msgid "Naiad"
+msgstr "海衛三"
+
+msgid "Nauru"
+msgstr "諾魯"
+
+msgid "Nepal"
+msgstr "尼泊爾"
+
+msgid "Niger"
+msgstr "尼日"
+
+msgid "Norse"
+msgstr "北歐"
+
+msgid "Palau"
+msgstr "帛琉"
+
+msgid "Orcus"
+msgstr "亡神星"
+
+msgid "Pluto"
+msgstr "冥王星"
+
+msgid "Qatar"
+msgstr "卡達"
+
+msgid "Samoa"
+msgstr "薩摩亞"
+
+msgid "Sedna"
+msgstr "賽德娜"
+
+msgid "Spain"
+msgstr "西班牙"
+
+msgid "Sudan"
+msgstr "蘇丹"
+
+msgid "Thebe"
+msgstr "木衛十四"
+
+msgid "Titan"
+msgstr "土衛六 (泰坦)"
+
+msgid "Tonga"
+msgstr "東加"
+
+msgid "Venus"
+msgstr "金星"
+
+msgid "Vesta"
+msgstr "灶神星"
+
+msgid "Yemen"
+msgstr "葉門"
+
+msgid "Undocumented type"
+msgstr "未記錄的類型"
+
+msgid "Hyperion"
+msgstr "土衛七 (海帕里翁)"
+
+msgid "Jamaica"
+msgstr "牙買加"
+
+msgid "Central African Republic"
+msgstr "中非"
+
+msgid "Ireland"
+msgstr "愛爾蘭"
+
+msgid "Kiribati"
+msgstr "吉里巴斯"
+
+msgid "Switzerland"
+msgstr "瑞士"
+
+msgid "Lysithea"
+msgstr "木衛十"
+
+msgid "Burkina Faso"
+msgstr "布吉納法索"
+
+msgid "Pitcairn"
+msgstr "皮特康島"
+
+msgid "British Indian Ocean Territory"
+msgstr "英屬印度海地區"
+
+msgid "New Zealand"
+msgstr "紐西蘭"
+
+msgid "Djibouti"
+msgstr "吉布地"
+
+msgid "Saudi Arabia"
+msgstr "沙烏地阿拉伯"
+
+msgid "Republic of Korea"
+msgstr "韓國"
+
+msgid "Show ecliptic line"
+msgstr "顯示黃道"
+
+msgid "Saint Helena"
+msgstr "聖赫勒那島"
+
+msgid "Northern Mariana Islands"
+msgstr "北馬里亞納群島"
+
+msgid "Solar System Observer"
+msgstr "太陽系全覽點"
+
+msgid "Jupiter"
+msgstr "木星"
+
+msgid "South Africa"
+msgstr "南非"
+
+msgid "Globular cluster"
+msgstr "球狀星團"
+
+msgid "United States Virgin Islands"
+msgstr "美屬維京群島"
+
+msgid "This system does not support OpenGL."
+msgstr "系統不支援 OpenGL。"
+
+msgid "Show meridian line"
+msgstr "顯示經線"
+
+msgid "Cote d'Ivoire"
+msgstr "象牙海岸"
+
+msgid "Larissa"
+msgstr "海衛七"
+
+msgid "Lebanon"
+msgstr "黎巴嫩"
+
+msgid "Falkland Islands"
+msgstr "福克蘭群島"
+
+msgid "Lesotho"
+msgstr "賴索托"
+
+msgid "Liberia"
+msgstr "賴比瑞亞"
+
+msgid "Slovakia"
+msgstr "斯洛伐克"
+
+msgid "Slovenia"
+msgstr "斯洛維尼亞"
+
+msgid "Amalthea"
+msgstr "木衛五"
+
+msgid "Planetary nebula"
+msgstr "行星狀星雲"
+
+msgid "Norfolk Island"
+msgstr "諾福克到"
+
+msgid "Mayotte"
+msgstr "美亞特"
+
+msgid "American Samoa"
+msgstr "美屬薩摩亞"
+
+msgid "Antigua and Barbuda"
+msgstr "安地卡及巴布達"
+
+msgid "Mercury"
+msgstr "水星"
+
+msgid "Solomon Islands"
+msgstr "索羅門群島"
+
+msgid "Miranda"
+msgstr "天衛五"
+
+msgid "Cook Islands"
+msgstr "庫克群島"
+
+msgid "Saint Vincent and the Grenadines"
+msgstr "聖文森基格瑞那丁"
+
+msgid "Moldova"
+msgstr "摩爾多瓦"
+
+msgid "Morocco"
+msgstr "摩洛哥"
+
+msgid "Syrian Arab Republic"
+msgstr "敘利亞"
+
+msgid "Namibia"
+msgstr "奈米比亞"
+
+msgid "Ananke"
+msgstr "木衛十二"
+
+msgid "Angola"
+msgstr "安哥拉"
+
+msgid "Arabic"
+msgstr "阿拉伯"
+
+msgid "Belize"
+msgstr "貝里斯"
+
+msgid "Bhutan"
+msgstr "不丹"
+
+msgid "Hong Kong"
+msgstr "香港"
+
+msgid "Canada"
+msgstr "加拿大"
+
+msgid "Brazil"
+msgstr "巴西"
+
+msgid "Charon"
+msgstr "冥衛一 (夏龍)"
+
+msgid "Chiron"
+msgstr "凱龍"
+
+msgid "Deimos"
+msgstr "火衛二 (戴摩斯)"
+
+msgid "Cyprus"
+msgstr "賽普勒斯"
+
+msgid "Turks and Caicos Islands"
+msgstr "土克斯及開科斯群島"
+
+msgid "Neptune"
+msgstr "海王星"
+
+msgid "Europa"
+msgstr "木衛二 (歐羅巴)"
+
+msgid "Wallis and Futuna"
+msgstr "沃里斯與伏塔那島"
+
+msgid "Venezuela"
+msgstr "委內瑞拉"
+
+msgid "Galaxy"
+msgstr "星系"
+
+msgid "Gambia"
+msgstr "甘比亞"
+
+msgid "Singapore"
+msgstr "新加坡"
+
+msgid "France"
+msgstr "法國"
+
+msgid "Greece"
+msgstr "希臘"
+
+msgid "Haumea"
+msgstr "妊神星"
+
+msgid "Guinea"
+msgstr "幾內亞"
+
+msgid "Anguilla"
+msgstr "英屬安圭拉"
+
+msgid "Hektor"
+msgstr "赫克特"
+
+msgid "Guyana"
+msgstr "蓋亞那"
+
+msgid "Myanmar"
+msgstr "緬甸"
+
+msgid "Nigeria"
+msgstr "奈及利亞"
+
+msgid "Hygiea"
+msgstr "健神星"
+
+msgid "Israel"
+msgstr "以色列"
+
+msgid "United Kingdom"
+msgstr "英國"
+
+msgid "Jordan"
+msgstr "約旦"
+
+msgid "Korean"
+msgstr "韓國"
+
+msgid "Lakota"
+msgstr "拉科塔"
+
+msgid "Latvia"
+msgstr "拉脫維亞"
+
+msgid "Kuwait"
+msgstr "科威特"
+
+msgid "Malawi"
+msgstr "馬拉威"
+
+msgid "Mexico"
+msgstr "墨西哥"
+
+msgid "San Marino"
+msgstr "聖馬利諾"
+
+msgid "Monaco"
+msgstr "摩納哥"
+
+msgid "Navajo"
+msgstr "納瓦伙"
+
+msgid "Nebula"
+msgstr "星雲"
+
+msgid "Full-screen mode"
+msgstr "全螢幕模式"
+
+msgid "Nereid"
+msgstr "海衛二"
+
+msgid "Norway"
+msgstr "挪威"
+
+msgid "Oberon"
+msgstr "天衛四"
+
+msgid "Pallas"
+msgstr "智神星"
+
+msgid "Panama"
+msgstr "巴拿馬"
+
+msgid "Phobos"
+msgstr "火衛一 (弗伯斯)"
+
+msgid "Phoebe"
+msgstr "土衛九 (菲碧)"
+
+msgid "Poland"
+msgstr "波蘭"
+
+msgid "Quaoar"
+msgstr "創神星"
+
+msgid "Saturn"
+msgstr "土星"
+
+msgid "Serbia"
+msgstr "塞爾維亞"
+
+msgid "Rwanda"
+msgstr "盧安達"
+
+msgid "Sinope"
+msgstr "木衛九"
+
+msgid "Christmas Island"
+msgstr "庫拉索"
+
+msgid "Taiwan"
+msgstr "台灣"
+
+msgid "Republic of the Congo"
+msgstr "剛果"
+
+msgid "Tethys"
+msgstr "土衛三 (蒂西斯)"
+
+msgid "Sweden"
+msgstr "瑞典"
+
+msgid "Triton"
+msgstr "海衛一"
+
+msgid "Turkey"
+msgstr "土耳其"
+
+msgid "Tuvalu"
+msgstr "吐瓦魯"
+
+msgid "Uganda"
+msgstr "烏干達"
+
+msgid "Uranus"
+msgstr "天王星"
+
+msgid "Varuna"
+msgstr "伐羅那"
+
+msgid "Zambia"
+msgstr "尚比亞"
+
+msgid "Saint Lucia"
+msgstr "聖露西亞"
+
+msgid "Hydra (moon)"
+msgstr "冥衛三"
+
+msgid "Colombia"
+msgstr "哥倫比亞"
+
+msgid "Laomedeia"
+msgstr "海衛十二"
+
+msgid "Dominica"
+msgstr "多米尼克"
+
+msgid "Honduras"
+msgstr "宏都拉斯"
+
+msgid "Mongolia"
+msgstr "蒙古"
+
+msgid "East Timor"
+msgstr "東帝汶"
+
+msgid "Serbia and Montenegro"
+msgstr "塞爾維亞與蒙特內哥羅"
+
+msgid "New Caledonia"
+msgstr "新喀裡多尼亞到"
+
+msgid "Svalbard and Jan Mayen"
+msgstr "斯瓦巴及尖棉島"
+
+msgid "Portugal"
+msgstr "葡萄牙"
+
+msgid "Yugoslavia"
+msgstr "南斯拉夫"
+
+msgid "Botswana"
+msgstr "波札那"
+
+msgid "Sierra Leone"
+msgstr "獅子山"
+
+msgid "Kepler's Supernova"
+msgstr "克卜勒超新星"
+
+msgid "Brunei Darussalam"
+msgstr "汶萊"
+
+msgid "Cape Verde"
+msgstr "維德角"
+
+msgid "Dominican Republic"
+msgstr "多米尼加"
+
+msgid "Tycho's Supernova"
+msgstr "第谷 (Tycho) 超新星"
+
+msgid "French Polynesia"
+msgstr "法屬玻里尼西亞"
+
+msgid "South Georgia and the South Sandwich Islands"
+msgstr "南喬治亞與南三明治群島"
+
+msgid "Proteus"
+msgstr "海衛八"
+
+msgid "Save screenshot"
+msgstr "儲存螢幕擷取圖片"
+
+msgid "Madagascar"
+msgstr "馬達加斯加"
+
+msgid "Afghanistan"
+msgstr "阿富汗"
+
+msgid "Kazakhstan"
+msgstr "哈薩克"
+
+msgid "Show planet markers"
+msgstr "顯示行星標記"
+
+msgid "Makemake"
+msgstr "鳥神星"
+
+msgid "Pakistan"
+msgstr "巴基斯坦"
+
+msgid "Albania"
+msgstr "阿爾巴尼亞"
+
+msgid "Malaysia"
+msgstr "馬來西亞"
+
+msgid "Maldives"
+msgstr "馬爾地夫"
+
+msgid "Algeria"
+msgstr "阿爾及利亞"
+
+msgid "Halimede"
+msgstr "海衛九"
+
+msgid "Callisto"
+msgstr "木衛四 (卡利斯托)"
+
+msgid "Cambodia"
+msgstr "柬埔寨"
+
+msgid "Cameroon"
+msgstr "喀麥隆"
+
+msgid "Mozambique"
+msgstr "莫三比克"
+
+msgid "Andorra"
+msgstr "安道爾"
+
+msgid "Ganymede"
+msgstr "木衛三 (加尼美德)"
+
+msgid "Tanzania"
+msgstr "坦尚尼亞"
+
+msgid "Apophis"
+msgstr "阿波菲斯"
+
+msgid "El Salvador"
+msgstr "薩爾瓦多"
+
+msgid "Bahamas"
+msgstr "巴哈馬"
+
+msgid "Bahrain"
+msgstr "巴林"
+
+msgid "Azerbaijan"
+msgstr "亞塞拜然"
+
+msgid "Paraguay"
+msgstr "巴拉圭"
+
+msgid "Barbados"
+msgstr "巴貝多"
+
+msgid "Antarctica"
+msgstr "南極洲"
+
+msgid "Armenia"
+msgstr "亞美尼亞"
+
+msgid "Vatican City State"
+msgstr "梵蒂岡"
+
+msgid "Pasiphae"
+msgstr "木衛八"
+
+msgid "Astraea"
+msgstr "義神星"
+
+msgid "Guatemala"
+msgstr "瓜地馬拉"
+
+msgid "Belarus"
+msgstr "白俄羅斯"
+
+msgid "Belgium"
+msgstr "比利時"
+
+msgid "Bermuda"
+msgstr "百慕達"
+
+msgid "Austria"
+msgstr "奧地利"
+
+msgid "Mauritania"
+msgstr "茅利塔尼亞"
+
+msgid "Swaziland"
+msgstr "史瓦濟蘭"
+
+msgid "Thickness of lines"
+msgstr "線厚度"
+
+msgid "Western Sahara"
+msgstr "西撒哈拉"
+
+msgid "Netherlands Antilles"
+msgstr "荷屬安地列斯"
+
+msgid "Micronesia"
+msgstr "密克羅尼西亞聯邦"
+
+msgid "Bolivia"
+msgstr "玻利維亞"
+
+msgid "Romania"
+msgstr "羅馬尼亞"
+
+msgid "Trinidad and Tobago"
+msgstr "千里達及托巴哥"
+
+msgid "French Guiana"
+msgstr "法屬格亞那"
+
+msgid "Bosnia and Herzegowina"
+msgstr "波赫"
+
+msgid "Marshall Islands"
+msgstr "馬紹爾群島"
+
+msgid "Psamathe"
+msgstr "海衛十"
+
+msgid "Nicaragua"
+msgstr "尼加拉瓜"
+
+msgid "Gibraltar"
+msgstr "直布羅陀"
+
+msgid "Saint Pierre and Miquelon"
+msgstr "聖皮耶與密克隆群島"
+
+msgid "Cayman Islands"
+msgstr "開曼群島"
+
+msgid "Macedonia"
+msgstr "馬其頓"
+
+msgid "Enceladus"
+msgstr "土衛二 (恩瑟阿達斯)"
+
+msgid "Senegal"
+msgstr "塞內加爾"
+
+msgid "Burundi"
+msgstr "蒲隆地"
+
+msgid "Seychelles"
+msgstr "塞席爾"
+
+msgid "Chinese"
+msgstr "中國"
+
+msgid "United States"
+msgstr "美國"
+
+msgid "Palestinian Territories"
+msgstr "巴勒斯坦"
+
+msgid "Costa Rica"
+msgstr "哥斯達黎加"
+
+msgid "Somalia"
+msgstr "索馬利亞"
+
+msgid "Comoros"
+msgstr "葛摩"
+
+msgid "French Southern Territories"
+msgstr "法屬南部屬地"
+
+msgid "Croatia"
+msgstr "克羅埃西亞"
+
+msgid "Liechtenstein"
+msgstr "列支敦司登"
+
+msgid "Australia"
+msgstr "澳洲"
+
+msgid "Denmark"
+msgstr "丹麥"
+
+msgid "Guadeloupe"
+msgstr "瓜德魯普島"
+
+msgid "Despina"
+msgstr "海衛五"
+
+msgid "Cocos Islands"
+msgstr "可可斯群島"
+
+msgid "Ethiopia"
+msgstr "衣索比亞"
+
+msgid "United States Minor Outlying Islands"
+msgstr "美國邊疆小島"
+
+msgid "Lithuania"
+msgstr "立陶宛"
+
+msgid "Martinique"
+msgstr "法屬馬丁尼克"
+
+msgid "Tupi-Guarani"
+msgstr "圖皮-瓜拉尼諸 (南美)"
+
+msgid "Titania"
+msgstr "天衛三"
+
+msgid "British Virgin Islands"
+msgstr "英屬維京群島"
+
+msgid "Puerto Rico"
+msgstr "波多黎各"
+
+msgid "Sri Lanka"
+msgstr "斯里蘭卡"
+
+msgid "Tokelau"
+msgstr "托克勞群島"
+
+msgid "Indonesia"
+msgstr "印尼"
+
+msgid "Adrastea"
+msgstr "木衛十五"
+
+msgid "Montserrat"
+msgstr "夢塞拉特島"
+
+msgid "Ecuador"
+msgstr "厄瓜多"
+
+msgid "Heard Island and McDonald Islands"
+msgstr "赫德及麥當勞群島"
+
+msgid "Tunisia"
+msgstr "突尼西亞"
+
+msgid "Greenland"
+msgstr "格陵蘭"
+
+msgid "Uzbekistan"
+msgstr "烏茲別克"
+
+msgid "Ukraine"
+msgstr "烏克蘭"
+
+msgid "Faroe Islands"
+msgstr "法羅群島"
+
+msgid "Bulgaria"
+msgstr "保加利亞"
+
+msgid "Umbriel"
+msgstr "天衛二"
+
+msgid "Luxembourg"
+msgstr "盧森堡"
+
+msgid "Unknown"
+msgstr "未知的"
+
+msgid "Vanuatu"
+msgstr "萬那杜"
+
+msgid "Cluster associated with nebulosity"
+msgstr "瀰漫星雲"
+
+msgid "Suriname"
+msgstr "蘇里南"
+
+msgid "Eritrea"
+msgstr "厄立垂亞"
+
+msgid "Mauritius"
+msgstr "模里西斯"
+
+msgid "Uruguay"
+msgstr "烏拉圭"
+
+msgid "Estonia"
+msgstr "愛沙尼亞"
+
+msgid "Czech Republic"
+msgstr "捷克"
+
+msgid "Netherlands"
+msgstr "荷蘭"
+
+msgid "Finland"
+msgstr "芬蘭"
+
+msgid "Open cluster"
+msgstr "疏散星團"
+
+msgid "Galatea"
+msgstr "海衛六"
+
+msgid "Saint Kitts and Nevis"
+msgstr "聖克里斯多福及尼維斯"
+
+msgid "Argentina"
+msgstr "阿根廷"
+
+msgid "Georgia"
+msgstr "喬治亞"
+
+msgid "Germany"
+msgstr "德國"
+
+msgid "Western"
+msgstr "西洋"
+
+msgid "Réunion"
+msgstr "留尼旺"
+
+msgid "Bangladesh"
+msgstr "孟加拉"
+
+msgid "Bouvet Island"
+msgstr "布威島"
+
+msgid "Thailand"
+msgstr "泰國"
+
+msgid "Thalassa"
+msgstr "海衛四"
+
+msgid "Grenada"
+msgstr "格瑞那達"
+
+msgid "Himalia"
+msgstr "木衛六"
+
+msgid "Egyptian"
+msgstr "古埃及曆"
+
+msgid "Russian Federation"
+msgstr "俄羅斯"
+
+msgid "Kyrgyzstan"
+msgstr "吉爾吉斯"
+
+msgid "Democratic Republic of the Congo"
+msgstr "民主剛果"
+
+msgid "Libyan Arab Jamahiriya"
+msgstr "利比亞"
+
+msgid "Guinea-Bissau"
+msgstr "幾內亞比索"
+
+msgid "United Arab Emirates"
+msgstr "阿聯"
+
+msgid "Iapetus"
+msgstr "土衛八 (艾佩特斯)"
+
+msgid "Iceland"
+msgstr "冰島"
+
+msgid "Hungary"
+msgstr "匈牙利"
+
+msgid "Viet Nam"
+msgstr "越南"
+
+msgid "Equatorial Guinea"
+msgstr "赤道幾內亞"
+
+msgid "Papua New Guinea"
+msgstr "巴布亞新幾內亞"
+
+msgid "Sao Tome and Principe"
+msgstr "聖多美普林西比"
+
