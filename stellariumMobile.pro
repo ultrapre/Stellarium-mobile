@@ -38,7 +38,7 @@ QMAKE_CXXFLAGS_RELEASE += -Ofast
 android {
 	QT += androidextras
 	ANDROID_PACKAGE_SOURCE_DIR = $$PWD/android
-	ANDROID_PACKAGE = com.ultrapre.stellarium
+	ANDROID_PACKAGE = org.ultrapre.stellariummobile
         ANDROID_MINIMUM_VERSION = 26
         ANDROID_TARGET_VERSION = 26
 	ANDROID_APP_NAME = Stellarium Mobile
