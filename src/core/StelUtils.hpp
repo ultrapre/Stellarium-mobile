@@ -29,10 +29,19 @@
 
 // astonomical unit (km)
 #define AU 149597870.691
+#define AUf 149597870.691f
+#define AU_KM (1.0/149597870.691)
+#define AU_KMf (1.0f/149597870.691f)
 // Parsec (km)
 #define PARSEC 30.857e12
+// Parsec (LY)
+#define PARSEC_LY 3.261563777
 // speed of light (km/sec)
 #define SPEED_OF_LIGHT 299792.458
+// 1 mas to 1 radian, is M_PI / (3600000. * 180.)
+#define MAS2RAD 4.8481368110953594e-9
+// julian year in seconds that is 365.25 * 86400.
+#define JYEAR_SECONDS 31557600.0
 
 // Add a few frequently used extra math-type literals
 #ifndef M_PI_180

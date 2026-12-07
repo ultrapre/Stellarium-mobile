@@ -206,6 +206,7 @@ public:
 	Vec3d altAzToJ2000(const Vec3d& v, RefractionMode refMode=RefractionAuto) const;
 	Vec3d j2000ToAltAz(const Vec3d& v, RefractionMode refMode=RefractionAuto) const;
 	void j2000ToAltAzInPlaceNoRefraction(Vec3f* v) const {v->transfo4d(matJ2000ToAltAz);}
+	void j2000ToAltAzInPlaceNoRefraction(Vec3d* v) const {v->transfo4d(matJ2000ToAltAz);}
 	Vec3d galacticToJ2000(const Vec3d& v) const;
 	Vec3d equinoxEquToJ2000(const Vec3d& v) const;
 	Vec3d j2000ToEquinoxEqu(const Vec3d& v) const;
@@ -249,6 +250,11 @@ public:
 
 	//! Return the observer heliocentric ecliptic position
 	Vec3d getObserverHeliocentricEclipticPos() const;
+
+	//! get state of the clear sky flag. For regular use it should be true, while false will overdraw the previous frame
+	bool getFlagClearSky() const {return flagClearSky;}
+	//! set state of the clear sky flag. For regular use it should be true, while false will overdraw the previous frame
+	void setFlagClearSky(const bool state) {flagClearSky=state;}
 
 	bool getUseAberration() const {return flagUseAberration;}
 	void setUseAberration(bool b) {flagUseAberration=b;}
@@ -612,6 +618,7 @@ private:
 	// Aberration and annual parallax
 	bool flagUseAberration = true;
 	double aberrationFactor = 1.0;
+	bool flagClearSky = true;
 	bool flagUseParallax = true;
 	double parallaxFactor = 1.0;
 	mutable Vec3d cachedAberrationVec;
