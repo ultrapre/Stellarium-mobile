@@ -37,6 +37,8 @@
 #include "StelActionMgr.hpp"
 #include "MilkyWay.hpp"
 
+#include "SimbadSearcher.hpp"
+
 #include "NebulaMgr.hpp"
 
 #ifdef Q_OS_ANDROID
@@ -107,6 +109,9 @@ StelQuickStelItem::StelQuickStelItem()
 
 	mainThreadProxy = new MainThreadProxy;
 	mainThreadProxy->moveToThread(StelApp::getInstance().thread());
+
+	simbadSearcher = new SimbadSearcher(this);
+	simbadReply = NULL;
 }
 
 QQuickFramebufferObject::Renderer* StelQuickStelItem::createRenderer() const
@@ -711,6 +716,86 @@ void StelQuickStelItem::gotoObject(const QString& objectName)
 	}
 }
 
+void StelQuickStelItem::simbadSearch(const QString& name)
+{
+	if (simbadReply)
+	{
+		disconnect(simbadReply, SIGNAL(statusChanged()), this, SLOT(onSimbadStatusChanged()));
+		simbadReply->deleteLater();
+		simbadReply = NULL;
+	}
+
+	const QString trimmed = name.trimmed();
+	if (trimmed.isEmpty())
+	{
+		simbadResults.clear();
+		simbadStatus.clear();
+		emit simbadResultsChanged();
+		emit simbadStatusChanged();
+		return;
+	}
+
+	QSettings* conf = StelApp::getInstance().getSettings();
+	const QString serverUrl = conf->value("search/simbad_server_url", "http://simbad.u-strasbg.fr/").toString();
+	simbadResults.clear();
+	simbadStatus = "Querying";
+	emit simbadResultsChanged();
+	emit simbadStatusChanged();
+
+	simbadReply = simbadSearcher->lookup(serverUrl, trimmed, 5, 0);
+	connect(simbadReply, SIGNAL(statusChanged()), this, SLOT(onSimbadStatusChanged()));
+}
+
+void StelQuickStelItem::onSimbadStatusChanged()
+{
+	if (!simbadReply)
+		return;
+
+	const SimbadLookupReply::SimbadLookupStatus status = simbadReply->getCurrentStatus();
+	if (status == SimbadLookupReply::SimbadLookupFinished)
+	{
+		const QMap<QString, Vec3d> results = simbadReply->getResults();
+		simbadResults.clear();
+		for (QMap<QString, Vec3d>::const_iterator it = results.constBegin(); it != results.constEnd(); ++it)
+		{
+			const Vec3d& pos = it.value();
+			const double ra = std::atan2(pos[1], pos[0]);
+			const double dec = std::asin(std::max(-1.0, std::min(1.0, pos[2])));
+			QVariantMap entry;
+			entry["name"] = it.key();
+			entry["ra"] = ra * 12.0 / M_PI;
+			entry["dec"] = dec * 180.0 / M_PI;
+			simbadResults.append(entry);
+		}
+		simbadStatus = simbadReply->getCurrentStatusString();
+	}
+	else if (status == SimbadLookupReply::SimbadLookupErrorOccured)
+	{
+		simbadStatus = simbadReply->getErrorString();
+	}
+
+	emit simbadStatusChanged();
+	if (status == SimbadLookupReply::SimbadLookupFinished)
+		emit simbadResultsChanged();
+
+	if (status != SimbadLookupReply::SimbadLookupQuerying)
+	{
+		disconnect(simbadReply, SIGNAL(statusChanged()), this, SLOT(onSimbadStatusChanged()));
+		simbadReply->deleteLater();
+		simbadReply = NULL;
+	}
+}
+
+void StelQuickStelItem::gotoRaDec(double raHours, double decDegrees)
+{
+	StelMovementMgr* mvmgr = GETSTELMODULE(StelMovementMgr);
+	StelObjectMgr* objectMgr = GETSTELMODULE(StelObjectMgr);
+	objectMgr->unSelect();
+
+	Vec3d pos;
+	StelUtils::spheToRect(raHours * M_PI / 12.0, decDegrees * M_PI / 180.0, pos);
+	mvmgr->moveToJ2000(pos, mvmgr->getAutoMoveDuration());
+}
 QString StelQuickStelItem::getModel() const
 {
 #ifdef Q_OS_ANDROID

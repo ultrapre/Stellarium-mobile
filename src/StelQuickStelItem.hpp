@@ -33,6 +33,9 @@ public:
 	Q_INVOKABLE void setManualPosition(double latitude, double longitude);
 };
 
+class SimbadSearcher;
+class SimbadLookupReply;
+
 class StelQuickStelItem : public QQuickFramebufferObject
 {
 	Q_OBJECT
@@ -71,6 +74,8 @@ class StelQuickStelItem : public QQuickFramebufferObject
 	Q_PROPERTY(QString equationOfTimeText READ getEquationOfTimeText NOTIFY timeChanged)
 	Q_PROPERTY(bool pointerCoordinatesEnabled READ isPointerCoordinatesEnabled WRITE setPointerCoordinatesEnabled NOTIFY pointerCoordinatesChanged)
 	Q_PROPERTY(QString pointerCoordinatesText READ getPointerCoordinatesText NOTIFY timeChanged)
+	Q_PROPERTY(QString simbadStatus READ getSimbadStatus NOTIFY simbadStatusChanged)
+	Q_PROPERTY(QVariantList simbadResults READ getSimbadResults NOTIFY simbadResultsChanged)
 public:
 	StelQuickStelItem();
 	virtual Renderer* createRenderer() const Q_DECL_OVERRIDE;
@@ -121,6 +126,12 @@ public:
 
 	Q_INVOKABLE QStringList search(const QString& name);
 	Q_INVOKABLE void gotoObject(const QString& objectName);
+
+	// Online SIMBAD lookup used when the local search returns nothing.
+	Q_INVOKABLE void simbadSearch(const QString& name);
+	Q_INVOKABLE void gotoRaDec(double raHours, double decDegrees);
+	QString getSimbadStatus() const {return simbadStatus;}
+	QVariantList getSimbadResults() const {return simbadResults;}
 	QString getProjectionName() const;
 	Q_INVOKABLE void cycleProjection(int delta);
 	bool isEquationOfTimeEnabled() const;
@@ -173,13 +184,20 @@ signals:
 	void projectionChanged();
 	void equationOfTimeChanged();
 	void pointerCoordinatesChanged();
+	void simbadStatusChanged();
+	void simbadResultsChanged();
 
 private slots:
 	void update();
+	void onSimbadStatusChanged();
 
 private:
 	class QTimer* timer;
 	bool forwardClicks;
 	bool autoGotoNight;
 	MainThreadProxy* mainThreadProxy;
+	SimbadSearcher* simbadSearcher;
+	SimbadLookupReply* simbadReply;
+	QVariantList simbadResults;
+	QString simbadStatus;
 };

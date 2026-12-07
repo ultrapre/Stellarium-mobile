@@ -28,15 +28,51 @@ Item {
 	
 	signal returnPressed
 
+	property int localResultCount: 0
+
 	function listItemClicked(mData) {
 		Qt.inputMethod.hide()
 		textInput.color = "#AAAAAA"
 		textInput.font.italic = true
 		textInput.focus = false
-		stellarium.gotoObject(mData)
+		if (typeof mData === "object" && mData !== null && mData.name !== undefined)
+			stellarium.gotoRaDec(mData.ra, mData.dec)
+		else
+			stellarium.gotoObject(mData)
 		textInput.text = qsTr("Search")
 		resultsList.model = []
 		root.returnPressed()
+	}
+
+	function simbadLine() {
+		if (textInput.text === qsTr("Search") || textInput.text.trim().length < 2)
+			return ""
+		if (root.localResultCount > 0)
+			return ""
+		if (stellarium.simbadStatus === "Querying")
+			return qsTr("Querying SIMBAD...")
+		if (stellarium.simbadResults.length > 0)
+			return ""
+		if (stellarium.simbadStatus.length > 0)
+			return qsTr("SIMBAD: %1").arg(stellarium.simbadStatus)
+		return qsTr("Look up \"%1\" in SIMBAD").arg(textInput.text)
+	}
+
+	function canQuerySimbad() {
+		return textInput.text !== qsTr("Search")
+			&& textInput.text.trim().length >= 2
+			&& root.localResultCount === 0
+			&& stellarium.simbadStatus.length === 0
+	}
+
+	Connections {
+		target: stellarium
+		onSimbadResultsChanged: {
+			if (stellarium.simbadResults.length > 0)
+				resultsList.model = stellarium.simbadResults
+			else if (root.localResultCount === 0)
+				resultsList.model = []
+		}
 	}
 	
 	Rectangle {
@@ -78,6 +114,8 @@ Item {
 				// Pick the right name from the list (if any).
 				var objName = text.trim()
 				for (var i = 0; i < resultsList.model.length; i++) {
+					if (typeof resultsList.model[i] !== "string")
+						continue
 					if (resultsList.model[i].toLowerCase() === objName.toLowerCase()) {
 						objName = resultsList.model[i]
 						break;
@@ -95,7 +133,13 @@ Item {
 			Keys.onReturnPressed: {accept();}
 
 			onTextChanged: {
-				resultsList.model = (text === qsTr("Search")) ? [] : stellarium.search(text)
+				var showSearch = (text === qsTr("Search"))
+				var matches = showSearch ? [] : stellarium.search(text)
+				root.localResultCount = matches.length
+				resultsList.model = matches
+				// Drop any previous SIMBAD result or pending query when the text changes.
+				if (stellarium.simbadStatus.length > 0)
+					stellarium.simbadSearch("")
 			}
 			
 			onActiveFocusChanged: {
@@ -117,12 +161,34 @@ Item {
 			clip: true
 			delegate: StelListItem {
 				withArrow: false
-				text: modelData
+				text: (typeof modelData === "object" && modelData !== null) ? modelData.name : modelData
 				onClicked: {
 					root.listItemClicked(modelData)
 				}
 			}
 			model: []
+		}
+
+		Text {
+			id: simbadHint
+			anchors {
+				left: parent.left
+				top: resultsList.top
+				leftMargin: rootStyle.margin * 2
+			}
+			visible: resultsList.count === 0
+			text: root.simbadLine()
+			color: "#8fc1ff"
+			font.pixelSize: rootStyle.fontSmallSize
+			font.italic: true
+			wrapMode: Text.WordWrap
+			width: parent.width - rootStyle.margin * 4
+
+			MouseArea {
+				anchors.fill: parent
+				enabled: root.canQuerySimbad()
+				onClicked: stellarium.simbadSearch(textInput.text)
+			}
 		}
 		
 	}
