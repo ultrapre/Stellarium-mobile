@@ -231,8 +231,8 @@ void printProjection()
 void printSidereal(double jd)
 {
     out << "{\"jd\":" << num(jd)
-        << ",\"gmst_deg\":" << num(get_mean_sidereal_time(jd))
-        << ",\"gast_deg\":" << num(get_apparent_sidereal_time(jd))
+        << ",\"gmst_deg\":" << num(get_mean_sidereal_time(jd, jd))
+        << ",\"gast_deg\":" << num(get_apparent_sidereal_time(jd, jd))
         << ",\"mean_obliquity_deg\":" << num(get_mean_ecliptical_obliquity(jd))
         << "}";
 }
@@ -287,7 +287,7 @@ void printRiseTransitSet(const char* label, double jd0, double latDeg, double lo
         Vec3d e = vsop87ToJ2000(sun);
         double ra = 0.0, dec = 0.0;
         StelUtils::rectToSphe(&ra, &dec, e);
-        const double lst = get_mean_sidereal_time(jd) * M_PI / 180.0 + lonDeg * M_PI / 180.0;
+        const double lst = get_mean_sidereal_time(jd, jd) * M_PI / 180.0 + lonDeg * M_PI / 180.0;
         const double H = lst - ra;
         const double lat = latDeg * M_PI / 180.0;
         const double alt = std::asin(std::sin(dec) * std::sin(lat)

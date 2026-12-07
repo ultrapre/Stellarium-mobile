@@ -25,13 +25,25 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 extern "C" {
 #endif
 
-/* Calculate mean sidereal time from date. */
-double get_mean_sidereal_time (double JD);
+/* Calculate mean sidereal time from date.
+ * JD is Universal Time (UT), JDE is Terrestrial Time (TT). */
+double get_mean_sidereal_time (double JD, double JDE);
 
-/* Calculate apparent sidereal time from date.*/
-double get_apparent_sidereal_time (double JD);
-/* Calculate mean ecliptical obliquity in degrees. */
+/* Calculate apparent sidereal time from date.
+ * JD is Universal Time (UT), JDE is Terrestrial Time (TT). */
+double get_apparent_sidereal_time (double JD, double JDE);
+/* Calculate mean ecliptical obliquity of date in degrees (Vondrak 2011). */
 double get_mean_ecliptical_obliquity(double JDE);
+
+/* Vondrak et al. (2011) precession angles. All results are in radians.
+ * epsilon_A: mean obliquity of date, chi_A/omega_A/psi_A: precession angles. */
+void getPrecessionAnglesVondrak(const double jde, double *epsilon_A, double *chi_A, double *omega_A, double *psi_A);
+
+/* Mean ecliptic obliquity of date in radians (Vondrak 2011). */
+double getPrecessionAngleVondrakEpsilon(const double jde);
+
+/* Abridged IAU-2000B nutation angles. Results are in radians. JDE is TT. */
+void getNutationAngles(const double JDE, double *deltaPsi, double *deltaEpsilon);
 
 #ifdef __cplusplus
 }

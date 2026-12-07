@@ -432,9 +432,26 @@ void Planet::computeTransMatrix(double jd)
 {
 	axisRotation = getSiderealTime(jd);
 
+	if (englishName=="Earth")
+	{
+		// Precession following Capitaine's (2003) formulation
+		// P = Rz(Chi_A) * Rx(-omega_A) * Rz(-psi_A) * Rx(eps_0), using the
+		// Vondrak et al. (2011) expressions valid for long time intervals.
+		double eps_A, chi_A, omega_A, psi_A;
+		getPrecessionAnglesVondrak(jd, &eps_A, &chi_A, &omega_A, &psi_A);
+		rotLocalToParent = Mat4d::zrotation(-psi_A) * Mat4d::xrotation(-omega_A) * Mat4d::zrotation(chi_A);
+
+		// Plus nutation IAU-2000B.
+		double deltaEps, deltaPsi;
+		getNutationAngles(jd, &deltaPsi, &deltaEps);
+		rotLocalToParent = rotLocalToParent
+			* Mat4d::xrotation(eps_A)
+			* Mat4d::zrotation(-deltaPsi)
+			* Mat4d::xrotation(-eps_A-deltaEps);
+	}
 	// Special case - heliocentric coordinates are on ecliptic,
 	// not solar equator...
-	if (parent)
+	else if (parent)
 	{
 		rotLocalToParent = Mat4d::zrotation(re.ascendingNode - re.precessionRate*(jd-re.epoch)) * Mat4d::xrotation(re.obliquity);
 	}
@@ -468,7 +485,10 @@ double Planet::getSiderealTime(double jd) const
 {
 	if (englishName=="Earth")
 	{
-		return get_apparent_sidereal_time(jd);
+		// The argument is used for both UT and TT in the sidereal-time
+		// expression. This keeps the historical mobile behaviour: callers
+		// pass UT, or TT followed by an explicit DeltaT correction.
+		return get_apparent_sidereal_time(jd, jd);
 	}
 
 	double t = jd - re.epoch;
