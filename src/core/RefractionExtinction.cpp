@@ -104,61 +104,87 @@ void Refraction::setPostTransfoMat(const Mat4d& m)
 
 void Refraction::updatePrecomputed()
 {
-	press_temp_corr_Bennett=pressure/1010.f * 283.f/(273.f+temperature) / 60.f;
-	press_temp_corr_Saemundson=1.02f*press_temp_corr_Bennett;
+	press_temp_corr=pressure/1010.f * 283.f/(273.f+temperature) / 60.f;
 }
 
 void Refraction::innerRefractionForward(Vec3d& altAzPos) const
 {
 	const double length = altAzPos.length();
-	double geom_alt_deg=180./M_PI*std::asin(altAzPos[2]/length);
+	const double sinGeo = altAzPos[2]/length;
+	double geom_alt_deg=180./M_PI*std::asin(sinGeo);
 	if (geom_alt_deg > MIN_GEO_ALTITUDE_DEG)
 	{
 		// refraction from Saemundsson, S&T1986 p70 / in Meeus, Astr.Alg.
-		float r=press_temp_corr_Saemundson / std::tan((geom_alt_deg+10.3f/(geom_alt_deg+5.11f))*M_PI/180.f) + 0.0019279f;
+		double r=press_temp_corr * (1.02 / std::tan((geom_alt_deg+10.3/(geom_alt_deg+5.11))*M_PI/180.) + 0.0019279);
 		geom_alt_deg += r;
 		if (geom_alt_deg > 90.)
 			geom_alt_deg=90.;
-		altAzPos[2]=std::sin(geom_alt_deg*M_PI/180.)*length;
 	}
 	else if(geom_alt_deg>MIN_GEO_ALTITUDE_DEG-TRANSITION_WIDTH_GEO_DEG)
 	{
 		// Avoids the jump below -5 by interpolating linearly between MIN_GEO_ALTITUDE_DEG and bottom of transition zone
-		float r_m5=press_temp_corr_Saemundson / std::tan((MIN_GEO_ALTITUDE_DEG+10.3f/(MIN_GEO_ALTITUDE_DEG+5.11f))*M_PI/180.f) + 0.0019279f;
+		double r_m5=press_temp_corr * (1.02 / std::tan((MIN_GEO_ALTITUDE_DEG+10.3/(MIN_GEO_ALTITUDE_DEG+5.11))*M_PI/180.) + 0.0019279);
 		geom_alt_deg += r_m5*(geom_alt_deg-(MIN_GEO_ALTITUDE_DEG-TRANSITION_WIDTH_GEO_DEG))/TRANSITION_WIDTH_GEO_DEG;
-		altAzPos[2]=std::sin(geom_alt_deg*M_PI/180.)*length;
 	}
+	else
+		return;
+
+	// Changing only z would change the vector length (and therefore the
+	// azimuth); rescale x/y so that the direction is preserved.
+	const double refr_alt_rad=geom_alt_deg*M_PI/180.;
+	const double sinRef=std::sin(refr_alt_rad);
+	const double denom=1.-sinGeo*sinGeo;
+	if (denom>1e-12) // at the exact zenith x/y are zero and need no rescaling
+	{
+		const double shortenxy=std::sqrt((1.-sinRef*sinRef)/denom);
+		altAzPos[0]*=shortenxy;
+		altAzPos[1]*=shortenxy;
+	}
+	altAzPos[2]=sinRef*length;
 }
 
 void Refraction::innerRefractionBackward(Vec3d& altAzPos) const
 {
 	// going from observed position/magnitude to geometrical position and atmosphere-free mag.
 	const double length = altAzPos.length();
-	float obs_alt_deg=180./M_PI*std::asin(altAzPos[2]/length);
+	const double sinObs = altAzPos[2]/length;
+	double obs_alt_deg=180./M_PI*std::asin(sinObs);
 	if (obs_alt_deg > 0.22879)
 	{
 		// refraction from Bennett, in Meeus, Astr.Alg.
-		float r=press_temp_corr_Bennett / std::tan((obs_alt_deg+7.31f/(obs_alt_deg+4.4f))*M_PI/180.) + 0.0013515f;
+		double r=press_temp_corr * (1. / std::tan((obs_alt_deg+7.31/(obs_alt_deg+4.4))*M_PI/180.) + 0.0013515);
 		obs_alt_deg -= r;
-		altAzPos[2]=std::sin(obs_alt_deg*M_PI/180.f)*length;
 	}
 	else if (obs_alt_deg > MIN_APP_ALTITUDE_DEG)
 	{
 		// backward refraction from polynomial fit against Saemundson[-5...-0.3]
-		float r=(((((0.0444f*obs_alt_deg+.7662f)*obs_alt_deg+4.9746f)*obs_alt_deg+13.599f)*obs_alt_deg+8.052f)*obs_alt_deg-11.308f)*obs_alt_deg+34.341f;
-		obs_alt_deg -= press_temp_corr_Bennett*r;
-		altAzPos[2]=std::sin(obs_alt_deg*M_PI/180.)*length;
+		double r=(((((0.0444*obs_alt_deg+.7662)*obs_alt_deg+4.9746)*obs_alt_deg+13.599)*obs_alt_deg+8.052)*obs_alt_deg-11.308)*obs_alt_deg+34.341;
+		obs_alt_deg -= press_temp_corr*r;
 	}
 	else if (obs_alt_deg > MIN_APP_ALTITUDE_DEG-TRANSITION_WIDTH_APP_DEG)
 	{
 		// Compute top value from polynome, apply linear interpolation
-		static const float r_min=(((((0.0444f*MIN_APP_ALTITUDE_DEG+.7662f)*MIN_APP_ALTITUDE_DEG
-				+4.9746f)*MIN_APP_ALTITUDE_DEG+13.599f)*MIN_APP_ALTITUDE_DEG
-			      +8.052f)*MIN_APP_ALTITUDE_DEG-11.308f)*MIN_APP_ALTITUDE_DEG+34.341f;
+		static const double r_min=(((((0.0444*MIN_APP_ALTITUDE_DEG+.7662)*MIN_APP_ALTITUDE_DEG
+				+4.9746)*MIN_APP_ALTITUDE_DEG+13.599)*MIN_APP_ALTITUDE_DEG
+			      +8.052)*MIN_APP_ALTITUDE_DEG-11.308)*MIN_APP_ALTITUDE_DEG+34.341;
 
-		obs_alt_deg -= r_min*press_temp_corr_Bennett*(obs_alt_deg-(MIN_APP_ALTITUDE_DEG-TRANSITION_WIDTH_APP_DEG))/TRANSITION_WIDTH_APP_DEG;
-		altAzPos[2]=std::sin(obs_alt_deg*M_PI/180.)*length;
+		obs_alt_deg -= r_min*press_temp_corr*(obs_alt_deg-(MIN_APP_ALTITUDE_DEG-TRANSITION_WIDTH_APP_DEG))/TRANSITION_WIDTH_APP_DEG;
 	}
+	else
+		return;
+
+	// Make x/y longer so that the geometric altitude change does not alter
+	// the azimuth through a length change.
+	const double geo_alt_rad=obs_alt_deg*M_PI/180.;
+	const double sinGeo=std::sin(geo_alt_rad);
+	const double denom=1.-sinObs*sinObs;
+	if (denom>1e-12) // at the exact zenith x/y are zero and need no rescaling
+	{
+		const double longerxy=std::sqrt((1.-sinGeo*sinGeo)/denom);
+		altAzPos[0]*=longerxy;
+		altAzPos[1]*=longerxy;
+	}
+	altAzPos[2]=sinGeo*length;
 }
 
 void Refraction::forward(Vec3d& altAzPos) const

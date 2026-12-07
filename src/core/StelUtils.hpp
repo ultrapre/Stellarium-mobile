@@ -234,7 +234,7 @@ namespace StelUtils
 	void getDateFromJulianDay(const double julianDay, int *year, int *month, int *day);
 
 	//! Make from julianDay an hour, minute, second.
-	void getTimeFromJulianDay(const double julianDay, int *hour, int *minute, int *second);
+	void getTimeFromJulianDay(const double julianDay, int *hour, int *minute, int *second, bool *wrapDay=Q_NULLPTR);
 
 	//! Parse an ISO8601 date string.
 	//! Also handles negative and distant years.

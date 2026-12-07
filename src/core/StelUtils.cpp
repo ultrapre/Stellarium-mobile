@@ -560,12 +560,18 @@ void getDateFromJulianDay(const double jd, int *yy, int *mm, int *dd)
 	}	
 }
 
-void getTimeFromJulianDay(const double julianDay, int *hour, int *minute, int *second)
+void getTimeFromJulianDay(const double julianDay, int *hour, int *minute, int *second, bool *wrapDay)
 {
 	double frac = julianDay - (floor(julianDay));
 	int s = (int)floor((frac * 24.0 * 60.0 * 60.0) + 0.0001);  // add constant to fix floating-point truncation error
 
-	*hour = ((s / (60 * 60))+12)%24;
+	*hour = ((s / (60 * 60))+12);
+	if (*hour>=24)
+	{
+		*hour-=24;
+		if (wrapDay) *wrapDay=true;
+	}
+	else if (wrapDay) *wrapDay=false;
 	*minute = (s/(60))%60;
 	*second = s % 60;
 }
@@ -573,8 +579,9 @@ void getTimeFromJulianDay(const double julianDay, int *hour, int *minute, int *s
 QString julianDayToISO8601String(const double jd)
 {
 	int year, month, day, hour, minute, second;
-	getDateFromJulianDay(jd, &year, &month, &day);
-	getTimeFromJulianDay(jd, &hour, &minute, &second);
+	bool wrapDay;
+	getTimeFromJulianDay(jd, &hour, &minute, &second, &wrapDay);
+	getDateFromJulianDay(wrapDay ? jd+0.1 : jd, &year, &month, &day);
 
 	QString res = QString("%1-%2-%3T%4:%5:%6")
 				 .arg((year >= 0 ? year : -1* year),4,10,QLatin1Char('0'))

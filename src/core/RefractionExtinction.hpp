@@ -176,10 +176,8 @@ private:
 	float pressure;
 	//! Temperature[Celsius deg] (10).
 	float temperature;
-	//! Numerator of refraction formula, to be cached for speed.
-	float press_temp_corr_Saemundson;
-	//! Numerator of refraction formula, to be cached for speed.
-	float press_temp_corr_Bennett;
+	//! Pressure/temperature correction shared by the refraction formulae, cached for speed.
+	float press_temp_corr;
 
 	//! Used to pretransform coordinates into AltAz frame.
 	Mat4d preTransfoMat;
