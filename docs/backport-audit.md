@@ -362,6 +362,7 @@
   - `visible`；
   - `magnitude`：沿用 `getVMagnitude` 的 `stdMag - 15.75 + 2.5·log10(range²/fracil)`；无标准星等或非可见时为 -99。
 - `SatellitePasses.qml` 增加可见性行：可见时显示“可见 · 星等 X”，地影内显示“地影内”，白天显示“受日照，但天空过亮”；页脚改为已考虑地影与观测地白昼、星等为近似值。
+- 同一页增加“可见性：全部过境 / 仅可见”选择器：选择“仅可见”时只保留 `visible` 为真的过境。为避免可见过境被原来的 40 条上限截断，QML 先向 C++ 请求最多 100 条几何过境，再在本地过滤，未改 C++ 接口。
 
 限制与取舍：
 - 太阳 ECI 方向仍取 `StelCore` 当前时刻的太阳位置；过境窗口 ≤72h 内太阳赤经/赤纬漂移小于 1°，对白昼/地影判断的影响可忽略。若要严格按过境时刻，需要给 `getSunECIPos()` 增加时间参数。
@@ -370,6 +371,7 @@
 
 验证：
 - x86_64 模拟器（GPS 39.24°N/123.15°W，当地深夜）打开卫星过境页，同一列表同时出现“地影内”与“可见 · 星等 19.8”，说明新字段与中文字符串均生效；截图 `docs/smoke/android-x86_64-zh-satellite-visibility.png`。
+- 切到“仅可见”后列表只剩带“可见 · 星等”的过境（SL-3、INTERCOSMOS 25 等），截图 `docs/smoke/android-x86_64-zh-satellite-visible-only.png`。
 - 该功能依赖卫星 TLE 和观测者位置，不进入数值基线；数值基线仍以 `baseline_after_B1.json` 为准。
 
 ---

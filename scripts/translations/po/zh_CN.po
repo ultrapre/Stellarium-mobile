@@ -1092,6 +1092,18 @@ msgstr "地平线以下"
 msgid "Passes above the horizon. Earth's shadow and the observer's daylight are taken into account; magnitudes are approximate."
 msgstr "地平线以上的过境。已考虑地球阴影和观测地白昼；星等为近似值。"
 
+msgid "Visibility"
+msgstr "可见性"
+
+msgid "Visible only"
+msgstr "仅可见"
+
+msgid "All passes"
+msgstr "全部过境"
+
+msgid "No visible passes in this window. Choose \"All passes\" to include eclipsed or daylight passes."
+msgstr "该时间窗口内没有肉眼可见的过境。选择“全部过境”可查看地影内或白天的过境。"
+
 msgid "Satellites"
 msgstr "人造卫星"
 

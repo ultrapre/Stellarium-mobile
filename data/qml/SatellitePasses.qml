@@ -20,20 +20,26 @@ StelDialog {
     property int groupIndex: 0
     property int hourIndex: 1
     property int altitudeIndex: 1
+    property int filterIndex: 0
     property var passes: []
 
     property var hourTable: [6, 12, 24, 48]
     property var altitudeTable: [5, 10, 20, 30]
+    property var filterTable: [false, true]
 
     function refresh() {
         if (groups.length === 0 || groupIndex < 0) {
             passes = []
             return
         }
-        passes = stellarium.getSatellitePasses(groups[groupIndex],
-                                               hourTable[hourIndex],
-                                               altitudeTable[altitudeIndex],
-                                               40)
+        var list = stellarium.getSatellitePasses(groups[groupIndex],
+                                                 hourTable[hourIndex],
+                                                 altitudeTable[altitudeIndex],
+                                                 100)
+        if (filterTable[filterIndex])
+            passes = list.filter(function(entry) { return entry.visible === true })
+        else
+            passes = list
     }
 
     function startText(hours) {
@@ -111,6 +117,15 @@ StelDialog {
                 }
             }
 
+            StelIndexSelector {
+                label: qsTr("Visibility")
+                valueText: page.filterTable[page.filterIndex] ? qsTr("Visible only") : qsTr("All passes")
+                onStep: {
+                    page.filterIndex = (page.filterIndex + delta + page.filterTable.length) % page.filterTable.length
+                    page.refresh()
+                }
+            }
+
             StelSectionHeader {
                 title: qsTr("Upcoming passes")
             }
@@ -119,7 +134,9 @@ StelDialog {
                 x: rootStyle.margin + rootStyle.safeLeftMargin
                 width: parent.width - 2 * rootStyle.margin - rootStyle.safeLeftMargin
                 visible: page.passes.length === 0
-                text: qsTr("No passes found. Try a wider time window or a lower minimum altitude.")
+                text: page.filterTable[page.filterIndex]
+                      ? qsTr("No visible passes in this window. Choose \"All passes\" to include eclipsed or daylight passes.")
+                      : qsTr("No passes found. Try a wider time window or a lower minimum altitude.")
                 color: "#cfd8e3"
                 font.pixelSize: rootStyle.fontSmallSize
                 wrapMode: Text.WordWrap
