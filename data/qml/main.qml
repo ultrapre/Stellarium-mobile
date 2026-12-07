@@ -202,37 +202,35 @@ Item {
 		Behavior on opacity { PropertyAnimation {} }
 	}
 
-	ImageButton {
-		opacity: (root.mode === "QUICKBAR")? 1 : 0
+	// Bottom-left controls: hamburger (open settings) on top, view grid below.
+	// Both stay visible at the same time in all normal viewing modes.
+	Column {
+		id: bottomLeftControls
+		spacing: 8*rootStyle.scale
+		opacity: (root.mode === "SETTINGS" || root.mode === "DIALOGS")? 0 : 1
 		visible: opacity > 0
 		Behavior on opacity { PropertyAnimation {} }
-		
 		anchors {
 			left: parent.left
-			bottom: quickBar.top
-			bottomMargin: 20*rootStyle.scale
-		}
-		
-		source: "images/settings.png"
-		helpMessage: qsTr("Settings")
-		onClicked: {
-			root.mode = "SETTINGS"
-		}
-	}
-
-	ImageButton {
-		id: openQuickBarButton
-		source: "images/openQuickBar.png"
-		opacity: (root.mode === "DEFAULT")? 1 : 0
-		visible: opacity > 0
-		Behavior on opacity { PropertyAnimation {} }
-		helpMessage: qsTr("Open Quick Bar")
-		anchors {
-            left: parent.left
 			bottom: parent.bottom
+			bottomMargin: rootStyle.safeBottomMargin
 		}
-		onClicked: {
-			root.mode = "QUICKBAR"
+
+		ImageButton {
+			source: "images/settings.png"
+			helpMessage: qsTr("Settings")
+			onClicked: {
+				root.mode = "SETTINGS"
+			}
+		}
+
+		ImageButton {
+			id: openQuickBarButton
+			source: "images/openQuickBar.png"
+			helpMessage: qsTr("Open Quick Bar")
+			onClicked: {
+				root.mode = (root.mode === "QUICKBAR")? "DEFAULT" : "QUICKBAR"
+			}
 		}
 	}
 
