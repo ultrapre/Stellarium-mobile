@@ -60,16 +60,19 @@ public:
         GalacticCoord		= 0x00004000, //!< The galactic position
         SupergalacticCoord	= 0x00008000, //!< The supergalactic position
         OtherCoord		= 0x00010000, //!< Unspecified additional coordinates. These can be "injected" into the extraInfoStrings by plugins.
-        Type		= 0x00020000, //!< The type of the object (star, planet, etc.)
+        ObjectType		= 0x00020000, //!< The type of the object (star, planet, etc.)
+        Type			= ObjectType,  //!< Mobile alias for ObjectType
         EclipticCoordJ2000	= 0x00040000, //!< The ecliptic position (J2000.0 ref) [+ XYZ of VSOP87A (used mainly for debugging, not public)]
         EclipticCoordOfDate	= 0x00080000, //!< The ecliptic position (of date)
         IAUConstellation        = 0x00100000, //!< Three-letter constellation code (And, Boo, Cas, ...)
-        SiderealTime		= 0x00200000, //!< Mean and Apparent Sidereal Time
-        RTSTime			= 0x00400000, //!< Time of rise, transit and set of celestial object
-        Script                  = 0x00800000, //!< Should be used by Scripts only which can inject extraInfoStrings.
-        DebugAid                = 0x01000000, //!< Should be used in DEBUG builds only, place messages into extraInfoStrings.
-        NoFont			= 0x02000000,
-        PlainText		= 0x04000000  //!< Strip HTML tags from output
+        CulturalConstellation   = 0x00200000, //!< Culture-relevant constellation info
+        SiderealTime		= 0x00400000, //!< Mean and Apparent Sidereal Time
+        RTSTime			= 0x00800000, //!< Time of rise, transit and set of celestial object
+        SolarLunarPosition      = 0x01000000, //!< Show Solar and Lunar horizontal position (on Earth location only)
+        Script                  = 0x02000000, //!< Should be used by Scripts only which can inject extraInfoStrings.
+        DebugAid                = 0x04000000, //!< Can be used for development only, place messages into extraInfoStrings.
+        NoFont			= 0x08000000,
+        PlainText		= 0x10000000  //!< Strip HTML tags from output
 	};
 	typedef QFlags<InfoStringGroupFlags> InfoStringGroup;
 	Q_FLAGS(InfoStringGroup)

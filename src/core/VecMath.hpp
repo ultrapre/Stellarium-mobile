@@ -25,6 +25,7 @@
 #define _VECMATH_H_
 
 #include <cmath>
+#include <limits>
 #include <QString>
 
 template<class T> class Vector2;
@@ -67,6 +68,11 @@ typedef Matrix4<double>	Mat4d;
 //! @typedef Mat4f
 //! A 4x4 matrix of floats compatible with openGL.
 typedef Matrix4<float>	Mat4f;
+
+template<class T> inline bool fuzzyEquals(T a, T b, T epsilon = std::numeric_limits<T>::epsilon())
+{
+	return std::abs(a - b) <= epsilon;
+}
 
 
 //! @class Vector2
@@ -138,6 +144,8 @@ public:
 
     inline bool operator==(const Vector3<T>&) const;
     inline bool operator!=(const Vector3<T>&) const;
+    //! Allows for a fuzzy comparison using some epsilon value
+    inline bool fuzzyEquals(const Vector3<T>&, T epsilon = std::numeric_limits<T>::epsilon()) const;
 
     inline T& operator[](int);
     inline const T& operator[](int) const;
@@ -175,7 +183,13 @@ public:
 
     inline T length() const;
     inline T lengthSquared() const;
+    //! Square of the norm of the vector, same as lengthSquared(). PC name.
+    inline T normSquared() const {return lengthSquared();}
     inline void normalize();
+
+    //! Converters for explicit precision changes.
+    inline Vec3f toVec3f() const;
+    inline Vec3d toVec3d() const;
 
     inline void transfo4d(const Mat4d&);
     inline void transfo4d(const Mat4f&);
@@ -487,6 +501,11 @@ template<class T> bool Vector3<T>::operator!=(const Vector3<T>& a) const
     return (v[0] != a.v[0] || v[1] != a.v[1] || v[2] != a.v[2]);
 }
 
+template<class T> bool Vector3<T>::fuzzyEquals(const Vector3<T>& a, const T eps) const
+{
+    return ::fuzzyEquals(v[0], a.v[0], eps) && ::fuzzyEquals(v[1], a.v[1], eps) && ::fuzzyEquals(v[2], a.v[2], eps);
+}
+
 
 template<class T> T& Vector3<T>::operator[](int x)
 {
@@ -595,6 +614,16 @@ template<class T> T Vector3<T>::length() const
 template<class T> T Vector3<T>::lengthSquared() const
 {
     return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+}
+
+template<class T> Vec3f Vector3<T>::toVec3f() const
+{
+    return Vec3f(v[0], v[1], v[2]);
+}
+
+template<class T> Vec3d Vector3<T>::toVec3d() const
+{
+    return Vec3d(v[0], v[1], v[2]);
 }
 
 template<class T> void Vector3<T>::normalize()
