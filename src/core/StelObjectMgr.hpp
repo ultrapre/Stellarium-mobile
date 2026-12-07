@@ -124,6 +124,9 @@ public:
 	//! Get whether a pointer is to be drawn over selected object.
 	bool getFlagSelectedObjectPointer(void) {return objectPointerVisibility;}
 
+	//! Return the InfoStringGroup selected by the user in the custom info settings.
+	StelObject::InfoStringGroup getCustomInfoStrings();
+
 	//! Find any kind of object by its translated name.
 	StelObjectP searchByNameI18n(const QString &name) const;
 
