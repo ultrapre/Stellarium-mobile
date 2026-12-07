@@ -79,6 +79,12 @@ public:
 
 	bool drawPointSource(StelPainter* sPainter, const Vec3f& v, const RCMag &rcMag, const Vec3f& bcolor, bool checkInScreen=false, float twinkleFactor=1.0f);
 
+	bool drawPointSource(StelPainter* sPainter, const Vec3d& v, const RCMag &rcMag, unsigned int bV, bool checkInScreen=false, float twinkleFactor=1.0f)
+		{return drawPointSource(sPainter, v, rcMag, colorTable[bV], checkInScreen, twinkleFactor);}
+
+	bool drawPointSource(StelPainter* sPainter, const Vec3d& v, const RCMag &rcMag, const Vec3f& bcolor, bool checkInScreen=false, float twinkleFactor=1.0f)
+		{return drawPointSource(sPainter, Vec3f(static_cast<float>(v[0]), static_cast<float>(v[1]), static_cast<float>(v[2])), rcMag, bcolor, checkInScreen, twinkleFactor);}
+
 	//! Terminate drawing of a 3D model, draw the halo
 	//! @param p the StelPainter instance to use for this drawing operation
 	//! @param v the 3d position of the source in J2000 reference frame

@@ -153,6 +153,15 @@ namespace StelUtils
 	//! @param dsm The input string
 	double dmsStrToRad(const QString& s);
 
+	//! Convert an angle in decimal degrees to dms components.
+	void decDegToDms(double angle, bool& sign, unsigned int& d, unsigned int& m, double& s);
+
+	//! Convert an angle in decimal degrees to a dms formatted string.
+	QString decDegToDmsStr(const double angle);
+
+	//! Split text with zero-width spaces/spaces to lines of about limit characters length.
+	QString wrapText(const QString& s, const int limit);
+
 	//! Obtains a Vec3f from a string.
 	//! @param s the string describing the Vector with the form "x,y,z"
 	//! @return The corresponding vector
@@ -176,6 +185,13 @@ namespace StelUtils
 	//! @param lat latitude in radian
 	//! @param v the resulting 3D unit vector
 	void spheToRect(const double lng, const double lat, Vec3d& v);
+
+	//! Convert from spherical coordinates (including distance) to Rectangular direction.
+	//! @param lng longitude in radian
+	//! @param lat latitude in radian
+	//! @param r length of radius vector (distance)
+	//! @param v the resulting 3D vector
+	void spheToRect(const double lng, const double lat, const double r, Vec3d& v);
 
 	//! Convert from spherical coordinates to Rectangular direction.
 	//! @param lng longitude in radian

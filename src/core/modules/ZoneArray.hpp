@@ -20,25 +20,25 @@
  * Foundation, Inc., 51 Franklin Street, Suite 500, Boston, MA  02110-1335, USA.
  */
 
-#ifndef _ZONEARRAY_HPP_
-#define _ZONEARRAY_HPP_
+#ifndef ZONEARRAY_HPP
+#define ZONEARRAY_HPP
+
+#include "ZoneData.hpp"
+#include "Star.hpp"
+#include "StarMgr.hpp"
+
+#include "StelCore.hpp"
+#include "StelSkyDrawer.hpp"
 
 #include <QString>
 #include <QFile>
 #include <QDebug>
 
-#include "ZoneData.hpp"
-#include "Star.hpp"
-
-#include "StelCore.hpp"
-#include "StelSkyDrawer.hpp"
-#include "StarMgr.hpp"
-
-#include "StelPainter.hpp"
-
 #ifdef __OpenBSD__
 #include <unistd.h>
 #endif
+
+class StelPainter;
 
 // Patch by Rainer Canavan for compilation on irix with mipspro compiler part 1
 #ifndef MAP_NORESERVE
@@ -92,17 +92,29 @@ public:
 	unsigned int getNrOfStars() const { return nr_of_stars; }
 
 	//! Dummy method that does nothing. See subclass implementation.
-	virtual void updateHipIndex(HipIndexStruct hipIndex[]) const {Q_UNUSED(hipIndex);}
+	virtual void updateHipIndex(HipIndexStruct hipIndex[]) const {Q_UNUSED(hipIndex)}
 
 	//! Pure virtual method. See subclass implementation.
-	virtual void searchAround(const StelCore* core, int index,const Vec3d &v,double cosLimFov,
-							  QList<StelObjectP > &result) = 0;
+	virtual void searchAround(const StelCore* core, int index, const Vec3d &v, const double withParallax, const Vec3d diffPos,
+							  double cosLimFov, QList<StelObjectP > &result) = 0;
+	virtual void searchWithin(const StelCore* core, int index, const SphericalRegionP region, const double withParallax, const Vec3d diffPos, const bool hipOnly, const float maxMag,
+							  QList<StelObjectP > &result) const = 0;
+
+    virtual StelObjectP searchGaiaID(int index, const StarId source_id, int& matched) const = 0;
+	virtual void searchGaiaIDepochPos(const StarId source_id, float dyrs,
+                                                  double & RA,
+                                                  double & DEC,
+                                                  double & Plx,
+                                                  double & pmra,
+                                                  double & pmdec,
+                                                  double & RV) const = 0;
 
 	//! Pure virtual method. See subclass implementation.
 	virtual void draw(StelPainter* sPainter, int index,bool is_inside,
 					  const RCMag* rcmag_table, int limitMagIndex, StelCore* core,
 					  int maxMagStarName, float names_brightness,
-					  const QVector<SphericalCap>& boundingCaps) const = 0;
+					  const QVector<SphericalCap>& boundingCaps,
+					  const bool withAberration, const Vec3d vel, const double withParallax, const Vec3d diffPos, const bool withCommonNameI18n) const = 0;
 
 	//! Get whether or not the catalog was successfully loaded.
 	//! @return @c true if at least one zone was loaded, otherwise @c false
@@ -111,24 +123,15 @@ public:
 	//! Initialize the ZoneData struct at the given index.
 	void initTriangle(int index, const Vec3f &c0, const Vec3f &c1, const Vec3f &c2);
 	
-	virtual void scaleAxis() = 0;
-
 	//! File path of the catalog.
 	const QString fname;
 
 	//! Level in StelGeodesicGrid.
 	const int level;
 
-	//! Lower bound of magnitudes in this level. Units: millimag. May be negative for brightest stars.
+	//! Lower bound of magnitudes in this level at the catalog epoch. Units: millimag. 
+	//! May be negative for brightest stars and stars might have different magnitudes in the past/future.
 	const int mag_min;
-
-	//! Range of magnitudes in this level. Units: millimags
-	const int mag_range;
-
-	//! Number of steps used to describe values in @em mag_range. Always positive. Individual stars have their mag entries from 0..mag_steps.
-	const int mag_steps;
-
-	float star_position_scale;
 
 protected:
 	//! Load a catalog and display its progress on the splash screen.
@@ -136,7 +139,7 @@ protected:
 	static bool readFile(QFile& file, void *data, qint64 size);
 
 	//! Protected constructor. Initializes fields and does not load anything.
-	ZoneArray(const QString& fname, QFile* file, int level, int mag_min, int mag_range, int mag_steps);
+	ZoneArray(const QString& fname, QFile* file, int level, int mag_min);
 	unsigned int nr_of_zones;
 	unsigned int nr_of_stars;
 	ZoneData *zones;
@@ -158,11 +161,8 @@ public:
 	//! @param use_mmap whether or not to mmap the star catalog
 	//! @param level level in StelGeodesicGrid
 	//! @param mag_min lower bound of magnitudes
-	//! @param mag_range range of magnitudes
-	//! @param mag_steps number of steps used to describe values in range
-	SpecialZoneArray(QFile* file,bool byte_swap,bool use_mmap,int level,int mag_min,
-			 int mag_range,int mag_steps);
-	~SpecialZoneArray(void);
+	SpecialZoneArray(QFile* file,bool byte_swap,bool use_mmap,int level,int mag_min);
+	~SpecialZoneArray(void) override;
 protected:
 	//! Get an array of all SpecialZoneData objects in this catalog.
 	SpecialZoneData<Star> *getZones(void) const
@@ -173,20 +173,34 @@ protected:
 	//! Draw stars and their names onto the viewport.
 	//! @param sPainter the painter to use 
 	//! @param index zone index to draw
-	//! @param isInsideViewport whether the zone is inside the current viewport
+	//! @param isInsideViewport whether the zone is inside the current viewport. If false, we need to test more to skip stars.
 	//! @param rcmag_table table of magnitudes
 	//! @param limitMagIndex index from rcmag_table at which stars are not visible anymore
 	//! @param core core to use for drawing
 	//! @param maxMagStarName magnitude limit of stars that display labels
-	//! @param names_brightness brightness of labels
-	virtual void draw(StelPainter* sPainter, int index, bool isInsideViewport,
-			  const RCMag *rcmag_table, int limitMagIndex, StelCore* core,
-			  int maxMagStarName, float names_brightness,
-			  const QVector<SphericalCap>& boundingCaps) const;
+	//! @param names_brightness brightness of labels	
+	//! @param boundingCaps
+	//! @param withAberration true if aberration to be applied
+	//! @param vel velocity vector of observer planet
+	//! @param withCommonNameI18n Use commonNameI18n when there is no cultural name
+	void draw(StelPainter* sPainter, int index, bool isInsideViewport,
+		  const RCMag *rcmag_table, int limitMagIndex, StelCore* core,
+		  int maxMagStarName, float names_brightness,
+		  const QVector<SphericalCap>& boundingCaps,
+		  const bool withAberration, const Vec3d vel, const double withParallax, const Vec3d diffPos, const bool withCommonNameI18n) const override;
 
-	virtual void scaleAxis();
-	virtual void searchAround(const StelCore* core, int index,const Vec3d &v,double cosLimFov,
-					  QList<StelObjectP > &result);
+	void searchAround(const StelCore* core, int index, const Vec3d &v, const double withParallax, 
+					  const Vec3d diffPos, double cosLimFov, QList<StelObjectP > &result) override;
+	void searchWithin(const StelCore* core, int index, const SphericalRegionP region, const double withParallax, const Vec3d diffPos, const bool hipOnly, const float maxMag,
+			  QList<StelObjectP > &result) const override;
+	StelObjectP searchGaiaID(int index, const StarId source_id, int& matched) const override;
+ 	void searchGaiaIDepochPos(const StarId source_id, float dyrs,
+                                                  double & RA,
+                                                  double & DEC,
+                                                  double & Plx,
+                                                  double & pmra,
+                                                  double & pmdec,
+                                                  double & RV) const override;
 
 	Star *stars;
 private:
@@ -199,14 +213,12 @@ private:
 class HipZoneArray : public SpecialZoneArray<Star1>
 {
 public:
-	HipZoneArray(QFile* file,bool byte_swap,bool use_mmap,
-		   int level,int mag_min,int mag_range,int mag_steps)
-			: SpecialZoneArray<Star1>(file,byte_swap,use_mmap,level,
-									  mag_min,mag_range,mag_steps) {}
+	HipZoneArray(QFile* file,bool byte_swap,bool use_mmap,int level,int mag_min)
+			: SpecialZoneArray<Star1>(file,byte_swap,use_mmap,level,mag_min) {}
 
 	//! Add Hipparcos information for all stars in this catalog into @em hipIndex.
 	//! @param hipIndex array of Hipparcos info structs
-	void updateHipIndex(HipIndexStruct hipIndex[]) const;
+	void updateHipIndex(HipIndexStruct hipIndex[]) const override;
 };
 
-#endif // _ZONEARRAY_HPP_
+#endif // ZONEARRAY_HPP

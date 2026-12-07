@@ -22,6 +22,8 @@
 
 #include <QFlags>
 #include <QString>
+#include <QVariantMap>
+#include <QMultiMap>
 #include "VecMath.hpp"
 #include "StelObjectType.hpp"
 #include "StelRegionObject.hpp"
@@ -109,6 +111,27 @@ public:
 	//! Return object's type. It should be the name of the class.
 	virtual QString getType() const = 0;
 
+	//! Return object's type. It should be English lowercase name of the astronomical type of the object.
+	virtual QString getObjectType() const {return getType();}
+	//! Return object's type. It should be translated lowercase name of the type of the object.
+	virtual QString getObjectTypeI18n() const {return getObjectType();}
+
+	//! Returns a unique identifier for this object.
+	virtual QString getID() const {return getEnglishName();}
+
+	//! Return a QVariantMap with object data.
+	//! The default implementation provides name, localized-name, type and object-type.
+	virtual QVariantMap getInfoMap(const StelCore* core) const;
+
+	//! Allow additions to the Info String.
+	virtual void setExtraInfoString(const InfoStringGroup& flags, const QString& str);
+	//! Add str to the extra string.
+	virtual void addToExtraInfoString(const InfoStringGroup& flags, const QString& str);
+	//! Retrieve an (unsorted) QStringList of all extra info strings that match flags.
+	QStringList getExtraInfoStrings(const InfoStringGroup& flags) const;
+	//! Remove the extraInfoStrings with the given flags.
+	void removeExtraInfoStrings(const InfoStringGroup& flags);
+
 	//! Return object's name in english
 	virtual QString getEnglishName() const = 0;
 
@@ -174,15 +197,31 @@ public:
 	//! Return the angular radius of a circle containing the object as seen from the observer
 	//! with the circle center assumed to be at getJ2000EquatorialPos().
 	//! @return radius in degree. This value is the apparent angular size of the object, and is independent of the current FOV.
-	virtual double getAngularSize(const StelCore* core) const = 0;
+	virtual double getAngularSize(const StelCore* core) const {Q_UNUSED(core) return 0.;}
 
 protected:
 
 	//! Format the positional info string contain J2000/of date/altaz/hour angle positions for the object
 	QString getPositionInfoString(const StelCore *core, const InfoStringGroup& flags) const;
 
+	//! Format the common info string (positions and object type).
+	virtual QString getCommonInfoString(const StelCore *core, const InfoStringGroup& flags) const;
+
+	//! Format the magnitude info string for the object.
+	virtual QString getMagnitudeInfoString(const StelCore *core, const InfoStringGroup& flags, const int decimals=1, const float& magOffset=0.f) const;
+
+	//! Format B-V color index information for InfoString (including trailing linebreak).
+	static QString getB_VInfoString(float b_v);
+
+	//! Add a section to the InfoString with horizontal data for the Sun and Moon.
+	QString getSolarLunarInfoString(const StelCore *core, const InfoStringGroup& flags) const;
+
 	//! Apply post processing on the info string
 	void postProcessInfoString(QString& str, const InfoStringGroup& flags) const;
+
+private:
+	//! Location for additional object info that can be set for special purposes.
+	QMultiMap<InfoStringGroup, QString> extraInfoStrings;
 };
 
 Q_DECLARE_OPERATORS_FOR_FLAGS(StelObject::InfoStringGroup)

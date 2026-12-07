@@ -318,6 +318,69 @@ double dmsStrToRad(const QString& s)
 	return dmsToRad(sign ? deg : -deg, min, sec);
 }
 
+// Convert an angle in decimal degrees to dms components
+void decDegToDms(double angle, bool& sign, unsigned int& d, unsigned int& m, double& s)
+{
+	sign = true;
+	if (angle<0.)
+	{
+		sign = false;
+		angle *= -1;
+	}
+
+	d = static_cast<unsigned int>(angle);
+	m = static_cast<unsigned int>((angle-d)*60);
+	s = (angle-d)*3600.-60.*m;
+
+	if (s>59.9)
+	{
+		s = 0.;
+		m += 1;
+	}
+	if (m==60)
+	{
+		m = 0;
+		d += 1;
+	}
+}
+
+// Convert an angle in decimal degrees to a dms formatted string
+QString decDegToDmsStr(const double angle)
+{
+	bool sign;
+	double s;
+	unsigned int d, m;
+	decDegToDms(angle, sign, d, m, s);
+	return QString("%1%2%3%4\'%5\"").arg(sign?'+':'-').arg(d).arg(QChar(0x00B0)).arg(m,2,10,QLatin1Char('0')).arg(static_cast<unsigned int>(s),2,10,QLatin1Char('0'));
+}
+
+//! Splitting the text by substrings by some limit of string length
+QString wrapText(const QString& s, const int limit)
+{
+	static const QString ZWS{"\u200b"};
+	QString result = "";
+	if (s.length()<=limit)
+		result = s;
+	else
+	{
+		QString prepare = "";
+		const QStringList data = s.contains(ZWS) ? s.split(ZWS) : s.split(" ");
+		for (int i = 0; i<data.size(); i++)
+		{
+			prepare.append(QString(" %1").arg(data.at(i)));
+			if (prepare.length() >= limit)
+			{
+				result.append(QString("<br />%1").arg(data.at(i)));
+				prepare = "";
+			}
+			else
+				result.append(QString(" %1").arg(data.at(i)));
+		}
+	}
+
+	return result;
+}
+
 // Obtains a Vec3f from a string with the form x,y,z
 Vec3f strToVec3f(const QStringList& s)
 {
@@ -376,6 +439,12 @@ void spheToRect(const double lng, const double lat, Vec3d& v)
 {
 	const double cosLat = cos(lat);
 	v.set(cos(lng) * cosLat, sin(lng) * cosLat, sin(lat));
+}
+
+void spheToRect(const double lng, const double lat, const double r, Vec3d& v)
+{
+	const double cosLat = cos(lat);
+	v.set(cos(lng) * cosLat * r, sin(lng) * cosLat * r, sin(lat) * r);
 }
 
 void spheToRect(const float lng, const float lat, Vec3f& v)

@@ -188,3 +188,78 @@ void StelObject::postProcessInfoString(QString& str, const InfoStringGroup& flag
 	}
 }
 
+QVariantMap StelObject::getInfoMap(const StelCore* core) const
+{
+	Q_UNUSED(core)
+	QVariantMap map;
+	map.insert("name", getEnglishName());
+	map.insert("localized-name", getNameI18n());
+	map.insert("type", getType());
+	map.insert("object-type", getObjectType());
+	return map;
+}
+
+void StelObject::setExtraInfoString(const InfoStringGroup& flags, const QString& str)
+{
+	extraInfoStrings.remove(flags);
+	if (!str.isEmpty())
+		extraInfoStrings.insert(flags, str);
+}
+
+void StelObject::addToExtraInfoString(const InfoStringGroup& flags, const QString& str)
+{
+	if (!extraInfoStrings.contains(flags, str))
+		extraInfoStrings.insert(flags, str);
+}
+
+QStringList StelObject::getExtraInfoStrings(const InfoStringGroup& flags) const
+{
+	QStringList list;
+	QMultiMap<InfoStringGroup, QString>::const_iterator i = extraInfoStrings.constBegin();
+	while (i != extraInfoStrings.constEnd())
+	{
+		if (i.key() & flags)
+		{
+			QString val = i.value();
+			if (flags & DebugAid)
+				val.prepend("DEBUG: ");
+			list.prepend(val);
+		}
+		++i;
+	}
+	return list;
+}
+
+void StelObject::removeExtraInfoStrings(const InfoStringGroup& flags)
+{
+	extraInfoStrings.remove(flags);
+}
+
+QString StelObject::getCommonInfoString(const StelCore *core, const InfoStringGroup& flags) const
+{
+	return getPositionInfoString(core, flags);
+}
+
+QString StelObject::getMagnitudeInfoString(const StelCore *core, const InfoStringGroup& flags, const int decimals, const float& magOffset) const
+{
+	if (!(flags & Magnitude))
+		return QString();
+	QString str = QString("%1: <b>%2</b>").arg(q_("Magnitude"), QString::number(getVMagnitude(core) + magOffset, 'f', decimals));
+	if (core->getSkyDrawer()->getFlagHasAtmosphere())
+		str += QString(" (%1 <b>%2</b>)").arg(q_("extincted to"), QString::number(getVMagnitudeWithExtinction(core), 'f', decimals));
+	str += "<br/>";
+	return str;
+}
+
+QString StelObject::getB_VInfoString(float b_v)
+{
+	return QString("%1: <b>%2</b><br/>").arg(q_("Color Index (B-V)"), QString::number(b_v, 'f', 2));
+}
+
+QString StelObject::getSolarLunarInfoString(const StelCore *core, const InfoStringGroup& flags) const
+{
+	Q_UNUSED(core)
+	Q_UNUSED(flags)
+	return QString();
+}
+

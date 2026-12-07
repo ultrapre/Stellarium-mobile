@@ -19,224 +19,81 @@
  * Foundation, Inc., 51 Franklin Street, Suite 500, Boston, MA  02110-1335, USA.
  */
 
+#include "Star.hpp"
+#include "StarMgr.hpp"
+
 #include <QDebug>
 #include <QString>
 
-#include "Star.hpp"
-#include "StarMgr.hpp"
-#include "StelUtils.hpp"
+const QString STAR_TYPE = QStringLiteral("Star");
 
-
-QString Star1::getNameI18n(void) const {
-  if (hip) {
-    const QString commonNameI18 = StarMgr::getCommonName(hip);
-    if (!commonNameI18.isEmpty()) return commonNameI18;
-    if (StarMgr::getFlagSciNames()) {
-      const QString sciName = StarMgr::getSciName(hip);
-      if (!sciName.isEmpty()) return sciName;
-      const QString varSciName = StarMgr::getGcvsName(hip);
-      if (!varSciName.isEmpty() && varSciName!=sciName) return varSciName;
-      return QString("HIP %1").arg(hip);
-    }
-  }
-  return QString();
+QString Star1::getNameI18n(void) const
+{
+	QStringList starNames;
+	StarId star_id = getHip() ? getHip() : 	getGaia();
+	starNames << StarMgr::getCommonNameI18n(star_id) << getDesignation();
+	starNames.removeAll(QString(""));
+	if (starNames.count()>0)
+		return starNames.first();
+	else
+		return QString();
 }
 
-int Star1::hasComponentID(void) const {
-  if (componentIds) {
-     return componentIds;
-  }
-  return 0;
+// Return modern name only if Skyculture allows this!
+QString Star1::getScreenNameI18n(const bool withCommonNameI18n) const
+{
+	QStringList starNames;
+	StarId star_id = getHip() ? getHip() : 	getGaia();
+	if (!StarMgr::getDesignationUsage())
+	{
+		const QString culturalLabel=StarMgr::getCulturalScreenLabel(star_id);
+		if (culturalLabel.isEmpty() && withCommonNameI18n)
+			starNames << StarMgr::getCommonNameI18n(star_id);
+		else
+			starNames << culturalLabel;
+	}
+	if (StarMgr::getFlagSciNames()) // The scientific designations can be used for western sky cultures only
+	{
+		starNames << StarMgr::getSciDesignation(star_id).split(" - ");
+		if (StarMgr::getFlagDblStarsDesignation()) // append the traditional designations of double stars
+			starNames << StarMgr::getSciExtraDesignation(star_id).split(" - ");
+		if (StarMgr::getFlagVarStarsDesignation()) // append the designations of variable stars (from GCVS)
+			starNames << StarMgr::getGcvsDesignation(star_id);
+		if (StarMgr::getFlagHIPDesignation()) // append the HIP numbers of stars
+			starNames << QString("HIP %1").arg(star_id);
+	}
+	starNames.removeDuplicates();
+	starNames.removeAll(QString(""));
+	starNames.removeAll(QString());
+	if (starNames.count()>0)
+		return starNames.first();
+	else
+		return QString();
 }
 
-static
-int UnpackBits(bool fromBe,const char *addr,int bits_begin,
-               const int bits_size) {
-  Q_ASSERT(bits_size <= 32);
-  while (bits_begin >= 8) {
-    bits_begin -= 8;
-    addr++;
-  }
-  const int bits_end = bits_begin + bits_size;
-  int rval;
-  if (fromBe) {
-    rval = (int)((( (( (((unsigned int)(unsigned char)(addr[0]))  << 8) |
-                        ((unsigned int)(unsigned char)(addr[1]))) << 8) |
-                        ((unsigned int)(unsigned char)(addr[2]))) << 8) |
-                        ((unsigned int)(unsigned char)(addr[3])));
-    if (bits_end <= 32) {
-      if (bits_begin > 0) rval <<= bits_begin;
-    } else {
-      rval <<= bits_begin;
-      unsigned int rval_lo = (unsigned char)(addr[4]);
-      rval_lo >>= (8-bits_begin);
-      rval |= rval_lo;
-    }
-    if (bits_size < 32) rval >>= (32-bits_size);
-  } else {
-    rval = (int)((( (( (((unsigned int)(unsigned char)(addr[3]))  << 8) |
-                        ((unsigned int)(unsigned char)(addr[2]))) << 8) |
-                        ((unsigned int)(unsigned char)(addr[1]))) << 8) |
-                        ((unsigned int)(unsigned char)(addr[0])));
-    if (bits_end <= 32) {
-      if (bits_end < 32) rval <<= (32-bits_end);
-      if (bits_size < 32) rval >>= (32-bits_size);
-    } else {
-      int rval_hi = addr[4];
-      rval_hi <<= (64-bits_end);
-      rval_hi >>= (32-bits_size);
-      rval = ((unsigned int)rval) >> bits_begin;
-      rval |= rval_hi;
-    }
-  }
-  return rval;
+QString Star1::getDesignation() const
+{
+	QStringList starNames;
+	StarId star_id = getHip() ? getHip() : 	getGaia();
+	starNames << StarMgr::getSciDesignation(star_id).split(" - ");
+	starNames << StarMgr::getSciExtraDesignation(star_id).split(" - ");
+	starNames << StarMgr::getGcvsDesignation(star_id);
+	if (getHip())
+		starNames << QString("HIP %1").arg(star_id);
+	else
+		starNames << QString("Gaia DR3 %1").arg(star_id);
+	starNames.removeAll(QString(""));
+	starNames.removeAll(QString());
+	if (starNames.count()>0)
+		return starNames.first();
+	else
+		return QString();
 }
 
+int Star1::hasComponentID(void) const
+{
+	if (getComponentIds())
+		return getComponentIds();
 
-
-static
-unsigned int UnpackUBits(bool fromBe,const char *addr,int bits_begin,
-                         const int bits_size) {
-  Q_ASSERT(bits_size <= 32);
-  while (bits_begin >= 8) {
-    bits_begin -= 8;
-    addr++;
-  }
-  const int bits_end = bits_begin + bits_size;
-  unsigned int rval;
-  if (fromBe) {
-    rval = (( (( (((unsigned int)(unsigned char)(addr[0]))  << 8) |
-                  ((unsigned int)(unsigned char)(addr[1]))) << 8) |
-                  ((unsigned int)(unsigned char)(addr[2]))) << 8) |
-                  ((unsigned int)(unsigned char)(addr[3]));
-    if (bits_end <= 32) {
-      if (bits_begin > 0) rval <<= bits_begin;
-    } else {
-      rval <<= bits_begin;
-      unsigned int rval_lo = (unsigned char)(addr[4]);
-      rval_lo >>= (8-bits_begin);
-      rval |= rval_lo;
-    }
-    if (bits_size < 32) rval >>= (32-bits_size);
-  } else {
-    rval = (( (( (((unsigned int)(unsigned char)(addr[3]))  << 8) |
-                  ((unsigned int)(unsigned char)(addr[2]))) << 8) |
-                  ((unsigned int)(unsigned char)(addr[1]))) << 8) |
-                  ((unsigned int)(unsigned char)(addr[0]));
-    if (bits_end <= 32) {
-      if (bits_begin > 0) rval >>= bits_begin;
-    } else {
-      unsigned int rval_hi = (unsigned char)(addr[4]);
-      rval_hi <<= (32-bits_begin);
-      rval = rval >> bits_begin;
-      rval |= rval_hi;
-    }
-    if (bits_size < 32) rval &= ((((unsigned int)1)<<bits_size)-1);
-  }
-  return rval;
+	return 0;
 }
-
-
-
-
-
-void Star1::repack(bool fromBe) {
-  const int _hip  = UnpackBits(fromBe,(const char*)this, 0,24);
-  const unsigned int _cids = UnpackUBits(fromBe,(const char*)this,24, 8);
-  const int _x0  = UnpackBits(fromBe,(const char*)this,32,32);
-  const int _x1  = UnpackBits(fromBe,(const char*)this,64,32);
-  const unsigned int _bV = UnpackUBits(fromBe,(const char*)this, 96, 8);
-  const unsigned int _mag = UnpackUBits(fromBe,(const char*)this,104, 8);
-  const unsigned int _spInt = UnpackUBits(fromBe,(const char*)this,112,16);
-  const int _dx0 = UnpackBits(fromBe,(const char*)this,128,32);
-  const int _dx1 = UnpackBits(fromBe,(const char*)this,160,32);
-  const int _plx = UnpackBits(fromBe,(const char*)this,192,32);
-//Q_ASSERT(hip == _hip);
-//Q_ASSERT(componentIds == _cids);
-//Q_ASSERT(x0 == _x0);
-//Q_ASSERT(x1 == _x1);
-//Q_ASSERT(bV == _bV);
-//Q_ASSERT(mag == _mag);
-//Q_ASSERT(spInt == _spInt);
-//Q_ASSERT(dx0 == _dx0);
-//Q_ASSERT(dx1 == _dx1);
-//Q_ASSERT(plx == _plx);
-  hip = _hip;
-  componentIds = _cids;
-  x0 = _x0;
-  x1 = _x1;
-  bV = _bV;
-  mag = _mag;
-  spInt = _spInt;
-  dx0 = _dx0;
-  dx1 = _dx1;
-  plx = _plx;
-}
-
-void Star1::print(void) {
- qDebug() << "hip: " << hip
-          << ", componentIds: " << ((unsigned int)componentIds)
-          << ", x0: " << x0
-          << ", x1: " << x1
-          << ", bV: " << ((unsigned int)bV)
-          << ", mag: " << ((unsigned int)mag)
-          << ", spInt: " << spInt
-          << ", dx0: " << dx0
-          << ", dx1: " << dx1
-          << ", plx: " << plx;
-}
-
-
-void Star2::repack(bool fromBe) {
-  const int _x0  = UnpackBits(fromBe,(const char*)this, 0,20);
-  const int _x1  = UnpackBits(fromBe,(const char*)this,20,20);
-  const int _dx0 = UnpackBits(fromBe,(const char*)this,40,14);
-  const int _dx1 = UnpackBits(fromBe,(const char*)this,54,14);
-  const unsigned int _bV = UnpackUBits(fromBe,(const char*)this,68, 7);
-  const unsigned int _mag = UnpackUBits(fromBe,(const char*)this,75, 5);
-//Q_ASSERT(x0 == _x0);
-//Q_ASSERT(x1 == _x1);
-//Q_ASSERT(dx0 == _dx0);
-//Q_ASSERT(dx1 == _dx1);
-//Q_ASSERT(bV == _bV);
-//Q_ASSERT(mag == _mag);
-  x0 = _x0;
-  x1 = _x1;
-  dx0 = _dx0;
-  dx1 = _dx1;
-  bV = _bV;
-  mag = _mag;
-}
-
-void Star2::print(void) {
- qDebug() << "x0: " << x0
-          << ", x1: " << x1
-          << ", dx0: " << dx0
-          << ", dx1: " << dx1
-          << ", bV: " << bV
-          << ", mag: " << mag;
-}
-
-
-void Star3::repack(bool fromBe) {
-  const int _x0  = UnpackBits(fromBe,(const char*)this, 0,18);
-  const int _x1  = UnpackBits(fromBe,(const char*)this,18,18);
-  const unsigned int _bV = UnpackUBits(fromBe,(const char*)this,36, 7);
-  const unsigned int _mag = UnpackUBits(fromBe,(const char*)this,43, 5);
-//Q_ASSERT(x0 == _x0);
-//Q_ASSERT(x1 == _x1);
-//Q_ASSERT(bV == _bV);
-//Q_ASSERT(mag == _mag);
-  x0 = _x0;
-  x1 = _x1;
-  bV = _bV;
-  mag = _mag;
-}
-
-void Star3::print(void) {
-  qDebug() << "x0: " << x0
-           << ", x1: " << x1
-           << ", bV: " << bV
-           << ", mag: " << mag;
-}
-

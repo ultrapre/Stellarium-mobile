@@ -22,17 +22,19 @@
  */
 
 #include "StarWrapper.hpp"
+#include "StelLocaleMgr.hpp"
 #include "ZoneArray.hpp"
 
 #include "StelUtils.hpp"
 #include "StelTranslator.hpp"
+#include "StarMgr.hpp"
 
 #include <QTextStream>
 #include <limits>
 
 template<typename T> inline bool isNan(T value)
 {
-	return value != value;
+	return value != value; // lgtm [cpp/comparison-of-identical-expressions]
 }
 
 template<typename T> inline bool isInf(T value)
@@ -45,257 +47,782 @@ QString StarWrapperBase::getInfoString(const StelCore *core, const InfoStringGro
 	QString str;
 	QTextStream oss(&str);
 
-	if (flags&Type)
-	{
-		oss << q_("Type: <b>%1</b>").arg(q_("star")) << "<br />";
-	}
+	if (flags&ObjectType)
+		oss << QString("%1: <b>%2</b>").arg(q_("Type"), getObjectTypeI18n()) << "<br />";
 
-	if (flags&Magnitude)
-	{
-		if (core->getSkyDrawer()->getFlagHasAtmosphere())
-			oss << q_("Magnitude: <b>%1</b> (extincted to: <b>%2</b>)").arg(QString::number(getVMagnitude(core), 'f', 2))
-				   .arg(QString::number(getVMagnitudeWithExtinction(core), 'f', 2)) << "<br>";
-		else
-			oss << q_("Magnitude: <b>%1</b>").arg(QString::number(getVMagnitude(core), 'f', 2)) << "<br>";
-	}
-	
+	oss << getMagnitudeInfoString(core, flags, 2);
+
 	if (flags&Extra)
-	{
-		oss << q_("Color Index (B-V): <b>%2</b>").arg(QString::number(getBV(), 'f', 2)) << "<br>";
-	}
+		oss << getB_VInfoString(getBV()) << "<br />";
 	
-	oss << getPositionInfoString(core, flags);
+	oss << getCommonInfoString(core, flags);
+	oss << getSolarLunarInfoString(core, flags);
 
 	StelObject::postProcessInfoString(str, flags);
 
 	return str;
 }
 
-
 QString StarWrapper1::getEnglishName(void) const
 {
-	if (s->hip)
-		return QString("HIP %1").arg(s->hip);
-	return StarWrapperBase::getEnglishName();
+	if (s->getHip())
+		return QString("HIP %1").arg(s->getHip());
+	else
+		return QString("Gaia DR3 %1").arg(s->getGaia());
+}
+
+QString StarWrapper1::getID(void) const
+{
+	QString hip;
+	if (s->getHip())
+	{
+		if (s->hasComponentID())
+			hip = QString("HIP %1 %2").arg(s->getHip()).arg(StarMgr::convertToComponentIds(s->getComponentIds()));
+		else
+			hip = QString("HIP %1").arg(s->getHip());
+	}
+	else
+	{
+		hip = QString("Gaia DR3 %1").arg(s->getGaia());
+	}
+
+	return hip;
+}
+
+QString StarWrapper1::getObjectType() const
+{
+	StarId star_id = getStarId();
+
+	QStringList starTypes;
+	// This returns varstartype or "star":
+	QString varstartype=StarWrapper::getObjectType();
+
+	const int wdsObs = StarMgr::getWdsLastObservation(star_id);
+
+	if (s->getComponentIds() || wdsObs>0)
+		starTypes.append(N_("double star"));
+	if (varstartype!="star")
+		starTypes.append(varstartype);
+	if (starTypes.isEmpty())
+		return N_("star");
+	else return starTypes.join(", ");
 }
 
 QString StarWrapper1::getInfoString(const StelCore *core, const InfoStringGroup& flags) const
 {
+	// rtl tracks the right-to-left status of the text in the current position.
+	const bool rtl = false;
 	QString str;
-
 	QTextStream oss(&str);
-	const QString varType = StarMgr::getGcvsVariabilityType(s->hip);
-	const float maxVMag = StarMgr::getGcvsMaxMagnitude(s->hip);
-	const float magFlag = StarMgr::getGcvsMagnitudeFlag(s->hip);
-	const float minVMag = StarMgr::getGcvsMinMagnitude(s->hip);
-	const float min2VMag = StarMgr::getGcvsMinMagnitude(s->hip, false);
-	const QString photoVSys = StarMgr::getGcvsPhotometricSystem(s->hip);
-	const double vEpoch = StarMgr::getGcvsEpoch(s->hip);
-	const double vPeriod = StarMgr::getGcvsPeriod(s->hip);
-	const int vMm = StarMgr::getGcvsMM(s->hip);
-	if (s->hip)
+	double az_app, alt_app;
+	StelUtils::rectToSphe(&az_app,&alt_app,getAltAzPosApparent(core));
+	Q_UNUSED(az_app)
+
+	StarId star_id = getStarId();
+
+	const QString varType = StarMgr::getGcvsVariabilityType(star_id);
+	const QString objType = StarMgr::convertToOjectTypes(s->getObjType());
+	const int wdsObs = StarMgr::getWdsLastObservation(star_id);
+	const float wdsPA = StarMgr::getWdsLastPositionAngle(star_id);
+	const float wdsSep = StarMgr::getWdsLastSeparation(star_id);
+
+	if ((flags&Name) || (flags&CatalogNumber))
+		oss << (rtl ? "<h2 dir='rtl'>" : "<h2 dir='ltr'>");
+
+	const QString commonNameI18 = StarMgr::getCommonNameI18n(star_id);
+	const QString culturalInfoName=StarMgr::getCulturalInfoLabel(star_id);
+	const QString sciName = StarMgr::getSciDesignation(star_id);
+	const QString sciExtraName = StarMgr::getSciExtraDesignation(star_id);
+	const QString varSciName = StarMgr::getGcvsDesignation(star_id);
+	const QString wdsSciName = StarMgr::getWdsDesignation(star_id);
+	QStringList designations;
+	if (!sciName.isEmpty())
+		designations.append(sciName);
+	if (!sciExtraName.isEmpty())
+		designations.append(sciExtraName);
+	if (!varSciName.isEmpty() && !sciName.contains(varSciName, Qt::CaseInsensitive))
+		designations.append(varSciName);
+
+	QString hip, hipq;
+	if (s->getHip())
 	{
-		if ((flags&Name) || (flags&CatalogNumber))
-			oss << "<h2>";
-
-		const QString commonNameI18 = StarMgr::getCommonName(s->hip);
-		const QString sciName = StarMgr::getSciName(s->hip);
-		const QString addSciName = StarMgr::getSciAdditionalName(s->hip);
-		const QString varSciName = StarMgr::getGcvsName(s->hip);
-
-
-
-        QStringList designations;
-
-        QString hip, hipq;
-        hipq = QString("%1%2").arg(s->hip).arg(StarMgr::convertToComponentIds(s->componentIds));
-
-
-        const QString crossIndexData = StarMgr::getCrossIdentificationDesignations(hipq);
-        if (!crossIndexData.isEmpty())
-            designations.append(crossIndexData);
-        QString designationsList = designations.join(" - ");
-
-
-
-		bool nameWasEmpty=true;
-		if (flags&Name)
+		if (s->hasComponentID())
 		{
-			if (commonNameI18!="" || sciName!="" || addSciName!="" || varSciName!="")
-			{
-				oss << commonNameI18 << (commonNameI18 == "" ? "" : " ");
-				if (commonNameI18!="" && (sciName!="" || varSciName!=""))
-					oss << "(";
-				oss << (sciName=="" ? "" : sciName);
-				oss << (addSciName=="" ? "" : QString(" - %1").arg(addSciName));
-				if (varSciName!="" && varSciName!=sciName)
-					oss << (sciName=="" ? "" : " - ") << varSciName;
-				if (commonNameI18!="" && (sciName!="" || varSciName!=""))
-					oss << ")";
-				nameWasEmpty=false;
-			}
+			hip = QString("HIP %1 %2").arg(s->getHip()).arg(StarMgr::convertToComponentIds(s->getComponentIds()));
+			hipq = QString("%1%2").arg(s->getHip()).arg(StarMgr::convertToComponentIds(s->getComponentIds()));
 		}
-		if ((flags&CatalogNumber) && (flags&Name) && !nameWasEmpty)
-			oss << " - ";
-
-        if (flags&CatalogNumber || (nameWasEmpty && (flags&Name))){
-            oss << "HIP " << s->hip;
-            if (s->componentIds)
-                oss << " " << StarMgr::convertToComponentIds(s->componentIds);
-
-            if(designationsList != "")
-                oss << " - ";
-            oss << designationsList;
-        }
-
-//		if (s->componentIds)
-//            oss << " " << StarMgr::convertToComponentIds(s->componentIds);
-
-		if ((flags&Name) || (flags&CatalogNumber))
-			oss << "</h2>";
-	}
-
-	bool ebsFlag = false;
-	if (flags&Type)
-	{
-		QString varstartype = "";
-		QString startype = "";
-		if(!varType.isEmpty())
-		{
-			if (QString("FU GCAS I IA IB IN INA INB INT IT IN(YY) IS ISA ISB RCB RS SDOR UV UVN WR").contains(varType))
-				varstartype = q_("eruptive variable star");
-			else if (QString("ACYG BCEP BCEPS CEP CEP(B) CW CWA CWB DCEP DCEPS DSCT DSCTC GDOR L LB LC M PVTEL RPHS RR RR(B) RRAB RRC RV RVA RVB SR SRA SRB SRC SRD SXPHE ZZ ZZA ZZB").contains(varType))
-				varstartype = q_("pulsating variable star");
-			else if (QString("ACV, ACVO, BY, ELL, FKCOM, PSR, SXARI").contains(varType))
-				varstartype = q_("rotating variable star");
-			else if (QString("N NA NB NC NL NR SN SNI SNII UG UGSS UGSU UGZ ZAND").contains(varType))
-				varstartype = q_("cataclysmic variable star");
-			else if (QString("E EA EB EW GS PN RS WD WR AR D DM DS DW K KE KW SD E: E:/WR E/D E+LPB: EA/D EA/D+BY EA/RS EA/SD EA/SD: EA/GS EA/GS+SRC EA/DM EA/WR EA+LPB EA+LPB: EA+DSCT EA+BCEP: EA+ZAND EA+ACYG EA+SRD EB/GS EB/DM EB/KE EB/KE: EW/KE EA/AR/RS EA/GS/D EA/D/WR").contains(varType))
-			{
-				varstartype = q_("eclipsing binary system");
-				ebsFlag = true;
-			}
-			else
-				varstartype = q_("variable star");
-		}
-
-		if (s->componentIds)
-			startype = q_("double star");
 		else
-			startype = q_("star");
-
-		if (!varType.isEmpty())
 		{
-			if (s->componentIds)
-				oss << q_("Type: <b>%1, %2</b>").arg(varstartype).arg(startype);
-			else
-				oss << q_("Type: <b>%1</b>").arg(varstartype);
-			oss << " (" << varType << ")<br />";
-		} else
-			oss << q_("Type: <b>%1</b>").arg(startype) << "<br />";
+			hip = QString("HIP %1").arg(s->getHip());
+			hipq = QString::number(s->getHip());
+		}
+		designations.append(hip);
+	}
+	else
+		hipq = QString::number(s->getGaia());  // need to look up with Gaia number
 
+	const QString crossIndexData = StarMgr::getCrossIdentificationDesignations(hipq);
+	if (!crossIndexData.isEmpty())
+		designations.append(crossIndexData);
+
+	if (s->getGaia())
+		designations.append(QString("Gaia DR3 %1").arg(s->getGaia()));
+
+	if (!wdsSciName.isEmpty() && !sciName.contains(wdsSciName, Qt::CaseInsensitive))
+		designations.append(wdsSciName);
+
+	QString designationsList = designations.join(" - ");
+	designations.clear();
+	designations = designationsList.split(" - ");
+	designations.removeDuplicates();
+	int asize = designations.size();
+	if (asize>6) // Special case for many designations (max - 7 items per line); NOTE: Should we add size to the config data for skyculture?
+	{
+		designationsList = "";
+		for(int i=0; i<asize; i++)
+		{
+			designationsList.append(designations.at(i));
+			if (i<asize-1)
+				designationsList.append(" - ");
+
+			if (i>0 && (i % 6)==0 && i<(asize-1))
+				designationsList.append("<br />");
+		}
+	}
+	else
+		designationsList = designations.join(" - ");
+
+	if (flags&Name)
+	{
+		QString allNames = culturalInfoName;
+
+		// TODO: Finalize appearance of cultural Names
+		if (culturalInfoName.isEmpty())
+			allNames = commonNameI18;
+
+		if (!allNames.isEmpty())
+			oss << StelUtils::wrapText(allNames, 80);
+
+		if (!allNames.isEmpty() && !designationsList.isEmpty() && flags&CatalogNumber)
+			oss << "<br />";
 	}
 
-	if (flags&Magnitude)
+	if (flags&CatalogNumber)
+		oss << designationsList;
+
+	if ((flags&Name) || (flags&CatalogNumber))
+		oss << "</h2>";
+
+	if (flags&Name)
 	{
-		if (core->getSkyDrawer()->getFlagHasAtmosphere())
-			oss << q_("Magnitude: <b>%1</b> (extincted to: <b>%2</b>)").arg(QString::number(getVMagnitude(core), 'f', 2))
-				   .arg(QString::number(getVMagnitudeWithExtinction(core), 'f', 2)) << "<br>";
+		QStringList extraNames=getExtraInfoStrings(Name);
+		if (!extraNames.isEmpty())
+			oss << q_("Additional names: ") << extraNames.join(", ") << "<br/>";
+	}
+	if (flags&CatalogNumber)
+	{
+		QStringList extraCat=getExtraInfoStrings(CatalogNumber);
+		if (!extraCat.isEmpty())
+			oss << q_("Additional catalog numbers: ") << extraCat.join(", ") << "<br/>";
+	}
+
+	if (flags&ObjectType)
+	{
+		QString objectTypeI18nStr = getObjectTypeI18n();
+		QStringList stypes;
+		if (!objType.isEmpty())
+			stypes.append(objType);
+		if (!varType.isEmpty())
+			stypes.append(varType);
+		if (stypes.size()>0)
+			oss << QString("%1: <b>%2</b> (%3)").arg(q_("Type"), objectTypeI18nStr, stypes.join(", ")) << "<br />";
 		else
-			oss << q_("Magnitude: <b>%1</b>").arg(QString::number(getVMagnitude(core), 'f', 2)) << "<br>";
+			oss << QString("%1: <b>%2</b>").arg(q_("Type"), objectTypeI18nStr) << "<br />";
+
+		oss << getExtraInfoStrings(flags&ObjectType).join("");
 	}
 
-	if ((flags&AbsoluteMagnitude) && s->plx && !isNan(s->plx) && !isInf(s->plx))
-		oss << q_("Absolute Magnitude: %1").arg(getVMagnitude(core)+5.*(1.+std::log10(0.00001*s->plx)), 0, 'f', 2) << "<br>";
+	double RA, DEC, pmra, pmdec, Plx, RadialVel;
+	double PlxErr = s->getPlxErr();
+	float dyrs = static_cast<float>(core->getJDE()-STAR_CATALOG_JDEPOCH)/365.25;
+	s->getFull6DSolution(RA, DEC, Plx, pmra, pmdec, RadialVel, dyrs);
+	Vec3d v;
+	double binary_sep = 0.0, binary_pa = 0.0;  // binary star separation and position angle
+	s->getBinaryOrbit(core->getJDE(), v, RA, DEC, Plx, pmra, pmdec, RadialVel, binary_sep, binary_pa);
+	binary_pa *= M_180_PIf;
+
+	float magOffset = 0.f;
+	if (Plx && s->getPlx())
+	{
+		magOffset = 5.f * log10(s->getPlx()/Plx);
+	} 
+	oss << getMagnitudeInfoString(core, flags, 2, magOffset);
+
+	// should use Plx from getPlx because Plx can change with time, but not absolute magnitude
+	if ((flags&AbsoluteMagnitude) && s->getPlx())
+		oss << QString("%1: %2").arg(q_("Absolute Magnitude")).arg(getVMagnitude(core)+5.*(1.+std::log10(0.001*s->getPlx())), 0, 'f', 2) << "<br />";
+	if (flags&AbsoluteMagnitude)
+		oss << getExtraInfoStrings(AbsoluteMagnitude).join("");
+
+	if (flags&Extra) // B-V, variable range
+	{
+		oss << getB_VInfoString(getBV());
+		oss << getVariabilityRangeInfoString(core, flags);
+	}
+
+	oss << getCommonInfoString(core, flags);
+
+	oss << getDistanceInfoString(core, flags, Plx, PlxErr);
+
+	oss << getProperMotionInfoString(core, flags, pmra, pmdec);
+
+	if ((flags&Velocity) && RadialVel)
+	{
+		// TRANSLATORS: Unit of measure for speed - kilometers per second
+		QString kms = qc_("km/s", "speed");
+		oss << QString("%1: %2 %3").arg(q_("Radial velocity"), QString::number(RadialVel, 'f', 1), kms) << "<br />";
+	}
 
 	if (flags&Extra)
 	{
-		oss << q_("Color Index (B-V): <b>%2</b>").arg(QString::number(s->getBV(), 'f', 2)) << "<br>";
-	}
-	
-	if (flags&Extra)
-	{
-		if (!varType.isEmpty())
+
+		const QString specSW1 = (s->getSpInt() ? StarMgr::convertToSpectralType(s->getSpInt()) : QString());
+		oss << getGcvsDataInfoString(core, star_id, specSW1);
+
+		if ((wdsObs>0) || (binary_sep>0.f))  // either have a WDS observation or a separation modelled by the binary orbit
 		{
-			float minimumM1 = minVMag;
-			float minimumM2 = min2VMag;
-			if (magFlag==1) // Amplitude
+			// use separation and position angle from the binary orbit if available
+			oss << QString("%1 (%3): %2°").arg(q_("Position angle"),
+							QString::number((binary_sep>0.f) ? binary_pa: wdsPA, 'f', 1),
+							(binary_sep>0.f) ? qc_("on date", "coordinates for current epoch"): QString::number(wdsObs)) << "<br />";
+			if (wdsSep>0.f && wdsSep<999.f) // A spectroscopic binary or not?
 			{
-				minimumM1 += maxVMag;
-				minimumM2 += maxVMag;
+				if (wdsSep>60.f) // A wide binary star?
+					oss << QString("%1 (%4): %2\" (%3)").arg(
+									    // TRANSLATORS: This is about the angular separation between components of a binary star.
+									    q_("Component separation"),
+									    QString::number((binary_sep>0.f) ? binary_sep: wdsSep, 'f', 3),
+									    StelUtils::decDegToDmsStr(((binary_sep>0.f) ? binary_sep: wdsSep)/3600.f),
+									    (binary_sep>0.f) ? qc_("on date", "coordinates for current epoch"): QString::number(wdsObs)) << "<br />";
+				else
+					// TRANSLATORS: This is about the angular separation between components of a binary star.
+					oss << QString("%1 (%3): %2\"").arg(q_("Component separation"), QString::number(wdsSep, 'f', 3), QString::number(wdsObs)) << "<br />";
 			}
-
-			if (min2VMag==99.f)
-				oss << q_("Magnitude range: <b>%1</b>%2<b>%3</b> (Photometric system: %4)").arg(QString::number(maxVMag, 'f', 2)).arg(QChar(0x00F7)).arg(QString::number(minimumM1, 'f', 2)).arg(photoVSys) << "<br />";
-			else
-				oss << q_("Magnitude range: <b>%1</b>%2<b>%3/%4</b> (Photometric system: %5)").arg(QString::number(maxVMag, 'f', 2)).arg(QChar(0x00F7)).arg(QString::number(minimumM1, 'f', 2)).arg(QString::number(minimumM2, 'f', 2)).arg(photoVSys) << "<br />";
 		}
 	}
 
-	oss << getPositionInfoString(core, flags);
-
-	if ((flags&Distance) && s->plx && !isNan(s->plx) && !isInf(s->plx))
-		oss << q_("Distance: %1 Light Years").arg((AU/(SPEED_OF_LIGHT*86400*365.25)) / (s->plx*((0.00001/3600)*(M_PI/180))), 0, 'f', 2) << "<br>";
-
-	if (flags&Extra)
-	{
-		if (s->spInt)
-			oss << q_("Spectral Type: %1").arg(StarMgr::convertToSpectralType(s->spInt)) << "<br />";
-
-		if (s->plx)
-			oss << q_("Parallax: %1\"").arg(0.00001*s->plx, 0, 'f', 5) << "<br />";
-
-		if (vEpoch>0)
-		{
-			double vsEpoch = 2400000+vEpoch;
-			if (ebsFlag)
-				oss << q_("Epoch for minimum light: %1 JD").arg(QString::number(vsEpoch, 'f', 5)) << "<br />";
-			else
-				oss << q_("Epoch for maximum light: %1 JD").arg(QString::number(vsEpoch, 'f', 5)) << "<br />";
-		}
-
-		if (vPeriod>0)
-			oss << q_("Period: %1 days").arg(vPeriod) << "<br />";
-
-		if (vEpoch>0 && vPeriod>0)
-		{
-			// Calculate next minimum or maximum light
-			double vsEpoch = 2400000+vEpoch;
-			int npDelta = (core->getJDay()-vsEpoch)/vPeriod;
-			double npDate = vsEpoch + ((npDelta+1)*vPeriod);
-			QString nextDate = StelUtils::julianDayToISO8601String(npDate).replace("T", " ");
-			if (ebsFlag)
-				oss << q_("Next minimum light: %1 UTC").arg(nextDate) << "<br />";
-			else
-				oss << q_("Next maximum light: %1 UTC").arg(nextDate) << "<br />";
-		}
-
-		if (vMm>0)
-		{
-			if (ebsFlag)
-				oss << q_("Duration of eclipse: %1%").arg(vMm) << "<br />";
-			else
-				oss << q_("Rising time: %1%").arg(vMm) << "<br />";
-		}
-	}
+	oss << getSolarLunarInfoString(core, flags);
 
 	StelObject::postProcessInfoString(str, flags);
 
 	return str;
 }
 
-StelObjectP Star1::createStelObject(const SpecialZoneArray<Star1> *a,
-									const SpecialZoneData<Star1> *z) const {
-  return StelObjectP(new StarWrapper1(a,z,this), true);
+QVariantMap StarWrapper1::getInfoMap(const StelCore *core) const
+{
+	QVariantMap map = StarWrapper::getInfoMap(core);
+	StarId star_id=getStarId();
+	const int wdsObs = StarMgr::getWdsLastObservation(star_id);
+
+	map.insert("star-type", (s->getComponentIds() || wdsObs>0) ? "double-star" : "star");
+
+	if (s->getSpInt())
+		map.insert("spectral-class", StarMgr::convertToSpectralType(s->getSpInt()));
+
+	return map;
 }
 
-StelObjectP Star2::createStelObject(const SpecialZoneArray<Star2> *a,
-									const SpecialZoneData<Star2> *z) const {
-  return StelObjectP(new StarWrapper2(a,z,this), true);
+#if (QT_VERSION>=QT_VERSION_CHECK(6,0,0))
+QString StarWrapper1::getNarration(const StelCore *core, const InfoStringGroup& flags) const
+{
+	QString str;
+	QTextStream oss(&str);
+
+	StarId star_id = getStarId();
+
+	const QString varType = StarMgr::getGcvsVariabilityType(star_id);
+	const QString objType = StarMgr::convertToOjectTypes(s->getObjType());
+	const int wdsObs = StarMgr::getWdsLastObservation(star_id);
+	const float wdsPA = StarMgr::getWdsLastPositionAngle(star_id);
+	const float wdsSep = StarMgr::getWdsLastSeparation(star_id);
+
+	const QString commonNameI18 = StarMgr::getCommonNameI18n(star_id);
+	const QString culturalInfoName=StarMgr::getCulturalScreenLabel(star_id);
+	const QString sciName = StarMgr::getSciDesignation(star_id);
+	const QString sciExtraName = StarMgr::getSciExtraDesignation(star_id);
+	const QString varSciName = StarMgr::getGcvsDesignation(star_id);
+	const QString wdsSciName = StarMgr::getWdsDesignation(star_id);
+
+	QStringList designations;
+	if (!sciName.isEmpty())
+		designations.append(sciName.split(" - "));
+	if (!sciExtraName.isEmpty())
+		designations.append(sciExtraName.split(" - "));
+	if (!varSciName.isEmpty() && !sciName.contains(varSciName, Qt::CaseInsensitive))
+		designations.append(varSciName);
+
+	QString hip, hipq;
+	if (s->getHip())
+	{
+		if (s->hasComponentID())
+		{
+			hip = QString("HIP %1 %2").arg(s->getHip()).arg(StarMgr::convertToComponentIds(s->getComponentIds()));
+			hipq = QString("%1%2").arg(s->getHip()).arg(StarMgr::convertToComponentIds(s->getComponentIds()));
+		}
+		else
+		{
+			hip = QString("HIP %1").arg(s->getHip());
+			hipq = QString::number(s->getHip());
+		}
+		designations.append(hip);
+	}
+	else
+		hipq = QString::number(s->getGaia());  // need to look up with Gaia number
+
+	const QString crossIndexData = StarMgr::getCrossIdentificationDesignations(hipq);
+	if (!crossIndexData.isEmpty())
+		designations.append(crossIndexData.split(" - "));
+
+	if (s->getGaia())
+		designations.append(QString("Gaia DR3 %1").arg(s->getGaia()));
+
+	if (!wdsSciName.isEmpty() && !sciName.contains(wdsSciName, Qt::CaseInsensitive))
+		designations.append(wdsSciName);
+
+	designations.removeDuplicates();
+
+	if (flags&Name) // NAME
+	{
+		QString allNames = culturalInfoName;
+
+		// TODO: Finalize appearance of cultural Names
+		if (culturalInfoName.isEmpty())
+			allNames = commonNameI18;
+
+		oss << allNames << ". ";
+	}
+
+	if (flags&CatalogNumber) // Designations. TBD: KEEP HOW MANY? For now, two:
+	{
+		oss << StelUtils::narrateGreekChars(designations.sliced(0, qMin(2, designations.length())) .join(", ")) << ". ";
+
+		QStringList extraCat=getExtraInfoStrings(CatalogNumber);
+		if (!extraCat.isEmpty())
+			oss << q_("Additional catalog numbers: ") << extraCat.sliced(0, qMin(2, designations.length())) .join(", ") << ". ";
+	}
+
+	QString objectTypeI18nStr = getObjectTypeI18n();
+
+	if (flags&ObjectType)
+	{
+		QString descType=qc_("This star is described as ", "object narration");
+		QStringList stypes;
+		if (!objType.isEmpty())
+			stypes.append(objType);
+		if (!varType.isEmpty())
+			stypes.append(varType);
+		if (stypes.size()>0)
+			oss << QString("%1: %2 (%3). ").arg(descType, objectTypeI18nStr, stypes.join(", "));
+		else
+			oss << QString("%1: %2. ").arg(descType, objectTypeI18nStr);
+
+		//	oss << getExtraInfoStrings(flags&ObjectType).join("");
+	}
+
+	double RA, DEC, pmra, pmdec, Plx, RadialVel;
+	double PlxErr = s->getPlxErr();
+	float dyrs = static_cast<float>(core->getJDE()-STAR_CATALOG_JDEPOCH)/365.25;
+	s->getFull6DSolution(RA, DEC, Plx, pmra, pmdec, RadialVel, dyrs);
+	Vec3d v;
+	double binary_sep = 0.0, binary_pa = 0.0;  // binary star separation and position angle
+	s->getBinaryOrbit(core->getJDE(), v, RA, DEC, Plx, pmra, pmdec, RadialVel, binary_sep, binary_pa);
+	binary_pa *= M_180_PIf;
+
+	float magOffset = 0.f;
+	if (Plx && s->getPlx())
+	{
+		magOffset = 5.f * log10(s->getPlx()/Plx);
+	}
+	if (flags&Magnitude)
+		oss << getMagnitudeNarration(core, InfoStringGroupFlags::Magnitude, 2, magOffset);
+
+	if (flags&AbsoluteMagnitude && (s->getPlx())) // should use Plx from getPlx because Plx can change with time, but not absolute magnitude
+		oss << QString(" %1  %2. ").arg(qc_("with absolute Magnitude of", "object narration"), StelUtils::narrateDecimal(getVMagnitude(core)+5.*(1.+std::log10(0.001*s->getPlx())), 2));
+	else
+		oss << ". ";
+
+	if (flags&Extra)
+	{
+		oss << getB_VNarration(getBV()) << ". ";
+		oss << getVariabilityRangeNarration(core, flags);
+	}
+
+	//InfoStringGroup alreadyProcessed=StelObject::IAUConstellation | StelObject::CulturalConstellation;
+	oss << getCommonNarration(core, flags); // & (~alreadyProcessed));
+
+	oss << getDistanceNarration(core, flags, Plx, PlxErr);
+
+	oss << getProperMotionNarration(core, flags, pmra, pmdec);
+
+	if ((flags&Velocity) && RadialVel)
+		oss << QString(qc_("Its radial velocity is %1 kilometers per second.", "object narration")).arg(StelUtils::narrateDecimal(RadialVel, 1)) + " ";
+
+	if (flags&Extra)
+	{
+		const QString specSW1 = (s->getSpInt() ? StarMgr::convertToSpectralType(s->getSpInt()) : QString());
+		oss << getGcvsDataNarration(core, star_id, specSW1);
+
+		if ((wdsObs>0) || (binary_sep>0.f))  // either have a WDS observation or a separation modelled by the binary orbit
+		{
+			// use separation and position angle from the binary orbit if available
+			oss << QString(qc_("Its position angle as given for %1 is %2 degrees.", "object narration"))
+			       .arg((binary_sep>0.f) ? qc_("current date", "coordinates for current epoch"): QString::number(wdsObs),
+					StelUtils::narrateDecimal((binary_sep>0.f) ? binary_pa : wdsPA, 1)) + " ";
+			if (wdsSep>0.f && wdsSep<999.f) // A spectroscopic binary or not?
+			{
+				if (wdsSep>60.f) // A wide binary star?
+					// TRANSLATORS: This is about the angular separation between components of a binary star.
+					oss << QString(qc_("Its component separation for %1 is %2 arc-seconds (%3). ", "object narration"))
+					       .arg((binary_sep>0.f) ? qc_("current date", "coordinates for current epoch"): QString::number(wdsObs),
+						    StelUtils::narrateDecimal((binary_sep>0.f) ? binary_sep: wdsSep, 1),
+						    StelUtils::decDegToDmsNarration(((binary_sep>0.f) ? binary_sep: wdsSep)/3600.f));
+				else
+					// TRANSLATORS: This is about the angular separation between components of a binary star.
+					oss << QString(qc_("Its component separation for %1 is %2 arc-seconds. ", "object narration"))
+					       .arg(QString::number(wdsObs), StelUtils::narrateDecimal(wdsSep, 1));
+				oss << " ";
+			}
+		}
+	}
+
+	oss << getSolarLunarNarration(core, flags);
+
+	return str;
+}
+#endif
+
+QString StarWrapper2::getInfoString(const StelCore *core, const InfoStringGroup& flags) const
+{
+	QString str;
+	QTextStream oss(&str);
+
+	StarId star_id = getStarId();
+	const QString commonNameI18 = StarMgr::getCommonNameI18n(star_id);
+	const QString culturalInfoName=StarMgr::getCulturalInfoLabel(star_id);
+	const QString sciName = StarMgr::getSciDesignation(star_id);
+	const QString sciExtraName = StarMgr::getSciExtraDesignation(star_id);
+	const QString varSciName = StarMgr::getGcvsDesignation(star_id);
+	const QString varType = StarMgr::getGcvsVariabilityType(star_id);
+
+	if ((flags&Name) || (flags&CatalogNumber))
+		oss << "<h2>";
+
+	QStringList designations;
+	if (!sciName.isEmpty())
+		designations.append(sciName);
+	if (!sciExtraName.isEmpty())
+		designations.append(sciExtraName);
+	if (!varSciName.isEmpty() && !sciName.contains(varSciName, Qt::CaseInsensitive))
+		designations.append(varSciName);
+
+	const QString crossIndexData = StarMgr::getCrossIdentificationDesignations(QString::number(s->getGaia()));
+	if (!crossIndexData.isEmpty())
+		designations.append(crossIndexData);
+
+	designations.append(QString("Gaia DR3 %1").arg(s->getGaia()));
+
+	QString designationsList = designations.join(" - ");
+	designations.clear();
+	designations = designationsList.split(" - ");
+	designations.removeDuplicates();
+	int asize = designations.size();
+	if (asize>6) // Special case for many designations (max - 7 items per line); NOTE: Should we add size to the config data for skyculture?
+	{
+		designationsList = "";
+		for(int i=0; i<asize; i++)
+		{
+			designationsList.append(designations.at(i));
+			if (i<asize-1)
+				designationsList.append(" - ");
+
+			if (i>0 && (i % 6)==0 && i<(asize-1))
+				designationsList.append("<br />");
+		}
+	}
+	else
+		designationsList = designations.join(" - ");
+
+	if (flags&Name)
+	{
+		QString commonNames;
+		if (!commonNameI18.isEmpty())
+			commonNames = commonNameI18;
+
+		// TODO: Finalize appearance of cultural Names
+		if (!culturalInfoName.isEmpty() && StarMgr::getFlagAdditionalNames())
+			oss << culturalInfoName << "<br />";
+
+		if (!commonNames.isEmpty())
+			oss << StelUtils::wrapText(commonNames, 80);
+
+		if (!commonNameI18.isEmpty() && !designationsList.isEmpty() && flags&CatalogNumber)
+			oss << "<br />";
+	}
+
+	if (flags&CatalogNumber)
+		oss << designationsList;
+
+	if ((flags&Name) || (flags&CatalogNumber))
+		oss << "</h2>";
+
+	if (flags&ObjectType)
+	{
+		const QString objectTypeI18nStr = getObjectTypeI18n();
+		if (!varType.isEmpty())
+			oss << QString("%1: <b>%2</b> (%3)").arg(q_("Type"), objectTypeI18nStr, varType) << "<br />";
+		else
+			oss << QString("%1: <b>%2</b>").arg(q_("Type"), objectTypeI18nStr) << "<br />";
+		oss << getExtraInfoStrings(flags&ObjectType).join("");
+	}
+
+	oss << getMagnitudeInfoString(core, flags, 2);
+
+	double RA, DEC, pmra, pmdec, Plx, RadialVel;
+	double PlxErr = s->getPlxErr();
+	float dyrs = static_cast<float>(core->getJDE()-STAR_CATALOG_JDEPOCH)/365.25;
+	s->getFull6DSolution(RA, DEC, Plx, pmra, pmdec, RadialVel, dyrs);
+
+	if ((flags&AbsoluteMagnitude) && s->getPlx())
+		// should use Plx from getPlx because Plx can change with time, but not absolute magnitude
+		oss << QString("%1: %2").arg(q_("Absolute Magnitude")).arg(getVMagnitude(core)+5.*(1.+std::log10(0.001*s->getPlx())), 0, 'f', 2) << "<br />";
+
+	if (flags&Extra)
+	{
+		oss << getB_VInfoString(getBV());
+		oss << getVariabilityRangeInfoString(core, flags);
+	}
+	
+	oss << getCommonInfoString(core, flags);
+
+	oss << getDistanceInfoString(core, flags, Plx, PlxErr);
+
+	oss << getProperMotionInfoString(core, flags, pmra, pmdec);
+
+	if (flags&Extra)
+		oss << getGcvsDataInfoString(core, star_id);
+
+	oss << getSolarLunarInfoString(core, flags);
+
+	StelObject::postProcessInfoString(str, flags);
+
+	return str;
 }
 
-StelObjectP Star3::createStelObject(const SpecialZoneArray<Star3> *a,
-									const SpecialZoneData<Star3> *z) const {
-  return StelObjectP(new StarWrapper3(a,z,this), true);
+#if (QT_VERSION>=QT_VERSION_CHECK(6,0,0))
+QString StarWrapper2::getNarration(const StelCore *core, const InfoStringGroup& flags) const
+{
+	QString str;
+	QTextStream oss(&str);
+
+	StarId star_id = getStarId();
+	const QString commonNameI18 = StarMgr::getCommonNameI18n(star_id);
+	const QString culturalInfoName=StarMgr::getCulturalInfoLabel(star_id);
+	const QString sciName = StarMgr::getSciDesignation(star_id);
+	const QString sciExtraName = StarMgr::getSciExtraDesignation(star_id);
+	const QString varSciName = StarMgr::getGcvsDesignation(star_id);
+	const QString varType = StarMgr::getGcvsVariabilityType(star_id);
+
+	QStringList designations;
+	if (!sciName.isEmpty())
+		designations.append(sciName.split(" - "));
+	if (!sciExtraName.isEmpty())
+		designations.append(sciExtraName.split(" - "));
+	if (!varSciName.isEmpty() && !sciName.contains(varSciName, Qt::CaseInsensitive))
+		designations.append(varSciName);
+
+	const QString crossIndexData = StarMgr::getCrossIdentificationDesignations(QString::number(s->getGaia()));
+	if (!crossIndexData.isEmpty())
+		designations.append(crossIndexData.split(" - "));
+
+	designations.append(QString("Gaia DR3 %1").arg(s->getGaia()));
+
+	designations.removeDuplicates();
+	if (flags&Name)
+	{
+		QString commonNames;
+		if (!commonNameI18.isEmpty())
+			commonNames = commonNameI18;
+
+		// TODO: Finalize appearance of cultural Names
+		if (!culturalInfoName.isEmpty() && StarMgr::getFlagAdditionalNames())
+			oss << culturalInfoName << ". ";
+
+		if (!commonNames.isEmpty())
+			oss << commonNames << ". ";
+	}
+	if (flags&CatalogNumber) // Use only 2 designations
+		oss << StelUtils::narrateGreekChars(designations.sliced(0, qMin(2, designations.length())) .join(", "));
+
+	if (flags&ObjectType)
+	{
+		const QString objectTypeI18nStr = getObjectTypeI18n();
+		if (!varType.isEmpty())
+			oss << QString(qc_("Its type is %1 with variability type %2.", "object narration")).arg(objectTypeI18nStr, varType);
+		else
+			oss << QString(qc_("Its type is %1.", "object narration")).arg(objectTypeI18nStr);
+		oss << ". ";
+	}
+
+	if (flags&Magnitude)
+		oss << getMagnitudeNarration(core, InfoStringGroupFlags::Magnitude, 2);
+
+	double RA, DEC, pmra, pmdec, Plx, RadialVel;
+	double PlxErr = s->getPlxErr();
+	float dyrs = static_cast<float>(core->getJDE()-STAR_CATALOG_JDEPOCH)/365.25;
+	s->getFull6DSolution(RA, DEC, Plx, pmra, pmdec, RadialVel, dyrs);
+
+	if ((flags&AbsoluteMagnitude) && s->getPlx())
+		// should use Plx from getPlx because Plx can change with time, but not absolute magnitude
+		oss << QString(q_("The star has an absolute Magnitude of %1")).arg(getVMagnitude(core)+5.*(1.+std::log10(0.001*s->getPlx())), 0, 'f', 2) << ". ";
+
+	if (flags&Extra)
+	{
+		oss << getB_VNarration(getBV()) << ". ";
+		oss << getVariabilityRangeNarration(core, flags);
+	}
+
+	//InfoStringGroup alreadyProcessed=StelObject::IAUConstellation | StelObject::CulturalConstellation;
+	oss << getCommonNarration(core, flags); // & (~alreadyProcessed));
+
+	oss << getDistanceNarration(core, flags, Plx, PlxErr);
+
+	oss << getProperMotionNarration(core, flags, pmra, pmdec);
+
+	if (flags&Extra)
+		oss << getGcvsDataNarration(core, star_id);
+
+	oss << getSolarLunarNarration(core, flags);
+
+	return str;
+}
+#endif
+
+QString StarWrapper3::getInfoString(const StelCore *core, const InfoStringGroup& flags) const
+{
+	QString str;
+	QTextStream oss(&str);
+
+	StarId star_id = getStarId();
+	const QString varType = StarMgr::getGcvsVariabilityType(star_id);
+
+	if (flags&CatalogNumber) // Use only 2 designations
+	{
+		oss << "<h2>";
+
+		QStringList designations;
+
+		const QString varSciName = StarMgr::getGcvsDesignation(star_id);
+		if (!varSciName.isEmpty())
+			designations.append(varSciName);
+
+		designations.append(QString("Gaia DR3 %1").arg(star_id));
+
+		oss << designations.join(" - ");
+		oss << "</h2>";
+	}
+
+	if (flags&ObjectType)
+	{
+		const QString objectTypeI18nStr = getObjectTypeI18n();
+		if (!varType.isEmpty())
+			oss << QString("%1: <b>%2</b> (%3)").arg(q_("Type"), objectTypeI18nStr, varType) << "<br />";
+		else
+			oss << QString("%1: <b>%2</b>").arg(q_("Type"), objectTypeI18nStr) << "<br />";
+	}
+
+	oss << getMagnitudeInfoString(core, flags, 2);
+
+	if (flags&Extra) // B-V, variable range
+	{
+		oss << getB_VInfoString(getBV());
+		oss << getVariabilityRangeInfoString(core, flags);
+	}
+
+	oss << getCommonInfoString(core, flags);
+
+	if (flags&Extra)  // Spectral Type, period
+		oss << getGcvsDataInfoString(core, star_id);
+
+	oss << getSolarLunarInfoString(core, flags);
+
+	StelObject::postProcessInfoString(str, flags);
+
+	return str;
 }
 
+#if (QT_VERSION>=QT_VERSION_CHECK(6,0,0))
+QString StarWrapper3::getNarration(const StelCore *core, const InfoStringGroup& flags) const
+{
+	QString str;
+	QTextStream oss(&str);
+
+	StarId star_id = getStarId();
+	const QString varType = StarMgr::getGcvsVariabilityType(star_id);
+
+	if (flags&CatalogNumber)
+	{
+		QStringList designations;
+
+		const QString varSciName = StarMgr::getGcvsDesignation(star_id);
+		if (!varSciName.isEmpty())
+			designations.append(varSciName);
+
+		designations.append(QString("Gaia DR3 %1").arg(star_id));
+
+		oss << StelUtils::narrateGreekChars(designations.sliced(0, qMax(2, designations.length())) .join(", "));
+	}
+
+	if (flags&ObjectType)
+	{
+		const QString objectTypeI18nStr = getObjectTypeI18n();
+		if (!varType.isEmpty())
+			oss << QString(qc_("Its type is %1 with variability type %2.", "object narration")).arg(objectTypeI18nStr, varType);
+		else
+			oss << QString(qc_("Its type is %1.", "object narration")).arg(objectTypeI18nStr);
+		oss << ". ";
+	}
+
+	if (flags&Magnitude)
+		oss << getMagnitudeNarration(core, InfoStringGroupFlags::Magnitude, 2);
+
+	if (flags&Extra) // B-V, variable range
+	{
+		oss << getB_VNarration(getBV()) << ". ";
+		oss << getVariabilityRangeNarration(core, flags);
+	}
+	
+	oss << getCommonNarration(core, flags);
+
+	if (flags&Extra) // Spectral Type, period
+		oss << getGcvsDataNarration(core, star_id);
+
+	oss << getSolarLunarNarration(core, flags);
+
+	return str;
+}
+#endif
+
+StelObjectP Star1::createStelObject(const SpecialZoneArray<Star1> *a, const SpecialZoneData<Star1> *z) const
+{
+	return StelObjectP(new StarWrapper1(a,z,this), true);
+}
+
+StelObjectP Star2::createStelObject(const SpecialZoneArray<Star2> *a, const SpecialZoneData<Star2> *z) const
+{
+	return StelObjectP(new StarWrapper2(a,z,this), true);
+}
+
+StelObjectP Star3::createStelObject(const SpecialZoneArray<Star3> *a, const SpecialZoneData<Star3> *z) const
+{
+	return StelObjectP(new StarWrapper3(a,z,this), true);
+}

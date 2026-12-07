@@ -17,8 +17,8 @@
  * Foundation, Inc., 51 Franklin Street, Suite 500, Boston, MA  02110-1335, USA.
  */
 
-#ifndef _ZONEDATA_HPP_
-#define _ZONEDATA_HPP_
+#ifndef ZONEDATA_HPP
+#define ZONEDATA_HPP
 
 // just for Vect3d.
 // Take any Vector class instead, if you want to use the star feature in a
@@ -41,11 +41,13 @@ struct ZoneData
 	{
 		return size;
 	}
-	Vec3f center;	// Normalized center of the triangle
-	Vec3f axis0;	// Normalized direction vector of axis 0 (use for storing stars position in 2D relative to this axis)
-	Vec3f axis1;	// Normalized direction vector of axis 0 (use for storing stars position in 2D relative to this axis)
 	int size;		// Number of stars in the stars array
+	bool isGlobal = false;	// True if the zone is a global zone
 	void *stars;
+	// we don't need them anymore for the new star catalogs
+	// Vec3f center;	// Normalized center of the triangle
+	// Vec3f axis0;	// Normalized direction vector of axis 0 (use for storing stars position in 2D relative to this axis)
+	// Vec3f axis1;	// Normalized direction vector of axis 0 (use for storing stars position in 2D relative to this axis)
 };
 
 //! @struct SpecialZoneData
@@ -67,4 +69,4 @@ struct SpecialZoneData : public ZoneData
 	}
 };
 
-#endif // _ZONEDATA_HPP_
+#endif // ZONEDATA_HPP

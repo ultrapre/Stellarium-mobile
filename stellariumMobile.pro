@@ -155,6 +155,7 @@ HEADERS += \
 	src/core/StelFader.hpp \
 	src/core/StelFileMgr.hpp \
 	src/core/StelGeodesicGrid.hpp \
+	src/core/StelHealpix.hpp \
 	src/core/StelGuiBase.hpp \
 	src/core/StelIniParser.hpp \
 	src/core/StelJsonParser.hpp \
@@ -266,6 +267,7 @@ SOURCES += \
 	src/core/StelCore.cpp \
 	src/core/StelFileMgr.cpp \
 	src/core/StelGeodesicGrid.cpp \
+	src/core/StelHealpix.cpp \
 	src/core/StelGuiBase.cpp \
 	src/core/StelIniParser.cpp \
 	src/core/StelJsonParser.cpp \

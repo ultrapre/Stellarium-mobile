@@ -23,8 +23,10 @@
 #include <QFont>
 #include <QVariantMap>
 #include <QVector>
+#include <cstdint>
 #include "StelFader.hpp"
 #include "StelObjectModule.hpp"
+#include "StelSphereGeometry.hpp"
 #include "StelTextureTypes.hpp"
 #include "StelProjectorType.hpp"
 
@@ -37,7 +39,7 @@ class QSettings;
 class ZoneArray;
 struct HipIndexStruct;
 
-static const int RCMAG_TABLE_SIZE = 4096;
+static const int RCMAG_TABLE_SIZE = 512;
 
 typedef struct
 {
@@ -68,6 +70,31 @@ typedef struct
     int hd;
     int hr;
 } crossid;
+
+typedef QPair<StelObjectP, float> StelACStarData;
+typedef uint64_t StarId;
+
+typedef struct
+{
+	StarId hip;
+	bool primary;
+	double binary_period;
+	float eccentricity;
+	float inclination;
+	float big_omega;
+	float small_omega;
+	double periastron_epoch;
+	double semi_major;
+	double bary_distance;
+	double data_epoch;
+	double bary_ra;
+	double bary_dec;
+	double bary_rv;
+	double bary_pmra;
+	double bary_pmdec;
+	float primary_mass;
+	float secondary_mass;
+} binaryorbitstar;
 
 //! @class StarMgr
 //! Stores the star catalogue data.
@@ -199,6 +226,61 @@ public:
 	//! one was not found.
 	StelObjectP searchHP(int hip) const;
 
+	//! Search by Gaia source id.
+	StelObjectP searchGaia(StarId source_id) const;
+
+	//! Search by object id string (HIP, Gaia, SAO, HD, HR, GCVS or WDS).
+	StelObjectP searchByID(const QString& id) const;
+
+	//! Return a list containing the stars located inside the region.
+	QList<StelObjectP > searchWithin(const SphericalRegionP region, const StelCore* core, const bool hipOnly=true, const float maxMag=25.f) const;
+
+	//! Get the scientific (Bayer/Flamsteed) designation.
+	static QString getSciDesignation(StarId hip);
+	//! Get additional scientific designation(s).
+	static QString getSciExtraDesignation(StarId hip);
+	//! Get the GCVS catalog designation.
+	static QString getGcvsDesignation(StarId hip);
+	//! Get the WDS catalog designation.
+	static QString getWdsDesignation(StarId hip);
+	//! Get the (English) common name.
+	static QString getCommonEnglishName(StarId hip);
+	//! Get the (translated) common name.
+	static QString getCommonNameI18n(StarId hip);
+	//! Return screen label (short cultural label).
+	static QString getCulturalScreenLabel(StarId hip);
+	//! Return InfoString label (longer cultural label).
+	static QString getCulturalInfoLabel(StarId hip);
+
+	//! Get the spectral type of a variable star.
+	static QString getGcvsSpectralType(StarId hip);
+	//! Get year of last satisfactory observation of a double star.
+	static int getWdsLastObservation(StarId hip);
+	//! Get position angle at last observation of a double star.
+	static float getWdsLastPositionAngle(StarId hip);
+	//! Get separation at last observation of a double star.
+	static float getWdsLastSeparation(StarId hip);
+
+	//! Get binary orbit data for a star.
+	static binaryorbitstar getBinaryOrbitData(StarId hip);
+
+	//! Set flag for usage designations of stars for their labels instead common names.
+	void setDesignationUsage(const bool flag);
+	//! Get flag for usage designations of stars for their labels instead common names.
+	static bool getDesignationUsage(void) {return flagDesignations; }
+	//! Set flag for usage traditional designations of double stars.
+	void setFlagDblStarsDesignation(const bool flag);
+	static bool getFlagDblStarsDesignation(void) {return flagDblStarsDesignation; }
+	//! Set flag for usage designations of variable stars.
+	void setFlagVarStarsDesignation(const bool flag);
+	static bool getFlagVarStarsDesignation(void) {return flagVarStarsDesignation; }
+	//! Set flag for usage Hipparcos catalog designations of stars.
+	void setFlagHIPDesignation(const bool flag);
+	static bool getFlagHIPDesignation(void) {return flagHIPDesignation; }
+	//! Show additional star names.
+	void setFlagAdditionalNames(bool flag);
+	static bool getFlagAdditionalNames(void) { return flagAdditionalStarNames; }
+
 	//! Get the (translated) common name for a star with a specified
 	//! Hipparcos catalogue number.
 	static QString getCommonName(int hip);
@@ -255,6 +337,7 @@ public:
 
 	static QString convertToSpectralType(int index);
 	static QString convertToComponentIds(int index);
+	static QString convertToOjectTypes(int index);
 
 	QVariantList getCatalogsDescription() const {return catalogsDescription;}
 
@@ -297,6 +380,12 @@ private:
     //! @param the path to a file containing the cross-identification data.
     void loadCrossIdentificationData(const QString& crossIdFile);
 
+	//! Loads WDS double star data from a file.
+	void loadWds(const QString& WdsFileName);
+
+	//! Loads orbital parameters data for binary systems from a file.
+	void loadBinaryOrbitalData(const QString& orbitalParamFile);
+
 	//! Gets the maximum search level.
 	// TODO: add a non-lame description - what is the purpose of the max search level?
 	int getMaxSearchLevel() const;
@@ -335,27 +424,37 @@ private:
 
 	HipIndexStruct *hipIndex; // array of hiparcos stars
 
-	static QHash<int, QString> commonNamesMap;
-	static QHash<int, QString> commonNamesMapI18n;
-	static QMap<QString, int> commonNamesIndexI18n;
-	static QMap<QString, int> commonNamesIndex;
+	static QHash<StarId, QString> commonNamesMap;
+	static QHash<StarId, QString> commonNamesMapI18n;
+	static QMap<QString, StarId> commonNamesIndexI18n;
+	static QMap<QString, StarId> commonNamesIndex;
 
-	static QHash<int, QString> sciNamesMapI18n;	
-	static QMap<QString, int> sciNamesIndexI18n;
+	static QHash<StarId, QString> sciNamesMapI18n;	
+	static QMap<QString, StarId> sciNamesIndexI18n;
 
-	static QHash<int, QString> sciAdditionalNamesMapI18n;
-	static QMap<QString, int> sciAdditionalNamesIndexI18n;
+	static QHash<StarId, QString> sciAdditionalNamesMapI18n;
+	static QMap<QString, StarId> sciAdditionalNamesIndexI18n;
 
-	static QHash<int, varstar> varStarsMapI18n;
-	static QMap<QString, int> varStarsIndexI18n;
+	static QHash<StarId, varstar> varStarsMapI18n;
+	static QMap<QString, StarId> varStarsIndexI18n;
+
+	static QHash<StarId, wds> wdsStarsMap;
+	static QMap<QString, StarId> wdsStarsIndex;
+
+	static QHash<StarId, binaryorbitstar> binaryOrbitStarMap;
 
     static QMap<QString, crossid> crossIdMap;
-    static QMap<int, int> saoStarsIndex;
-    static QMap<int, int> hdStarsIndex;
-    static QMap<int, int> hrStarsIndex;
+    static QMap<int, StarId> saoStarsIndex;
+    static QMap<int, StarId> hdStarsIndex;
+    static QMap<int, StarId> hrStarsIndex;
 
 	QFont starFont;
 	static bool flagSciNames;
+	static bool flagAdditionalStarNames;
+	static bool flagDesignations;
+	static bool flagDblStarsDesignation;
+	static bool flagVarStarsDesignation;
+	static bool flagHIPDesignation;
 	Vec3f labelColor;
 
 	StelTextureSP texPointer;		// The selection pointer texture

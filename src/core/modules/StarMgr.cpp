@@ -29,6 +29,7 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QCryptographicHash>
+#include <QDataStream>
 
 #include "StelProjector.hpp"
 #include "StarMgr.hpp"
@@ -39,6 +40,7 @@
 #include "StelToneReproducer.hpp"
 #include "StelTranslator.hpp"
 #include "StelGeodesicGrid.hpp"
+#include "StelHealpix.hpp"
 #include "StelTranslator.hpp"
 #include "StelApp.hpp"
 #include "StelTextureMgr.hpp"
@@ -57,29 +59,39 @@
 
 static QStringList spectral_array;
 static QStringList component_array;
+static QStringList objtype_array;
 
 // This number must be incremented each time the content or file format of the stars catalogs change
 // It can also be incremented when the defaultStarsConfig.json file change.
 // It should always matchs the version field of the defaultStarsConfig.json file
-static const int StarCatalogFormatVersion = 9;
+static const int StarCatalogFormatVersion = 27;
 
 // Initialise statics
 bool StarMgr::flagSciNames = true;
-QHash<int,QString> StarMgr::commonNamesMap;
-QHash<int,QString> StarMgr::commonNamesMapI18n;
-QMap<QString,int> StarMgr::commonNamesIndexI18n;
-QMap<QString,int> StarMgr::commonNamesIndex;
-QHash<int,QString> StarMgr::sciNamesMapI18n;
-QMap<QString,int> StarMgr::sciNamesIndexI18n;
-QHash<int,QString> StarMgr::sciAdditionalNamesMapI18n;
-QMap<QString,int> StarMgr::sciAdditionalNamesIndexI18n;
-QHash<int, varstar> StarMgr::varStarsMapI18n;
-QMap<QString, int> StarMgr::varStarsIndexI18n;
+bool StarMgr::flagAdditionalStarNames = true;
+bool StarMgr::flagDesignations = false;
+bool StarMgr::flagDblStarsDesignation = false;
+bool StarMgr::flagVarStarsDesignation = false;
+bool StarMgr::flagHIPDesignation = false;
+QHash<StarId,QString> StarMgr::commonNamesMap;
+QHash<StarId,QString> StarMgr::commonNamesMapI18n;
+QMap<QString,StarId> StarMgr::commonNamesIndexI18n;
+QMap<QString,StarId> StarMgr::commonNamesIndex;
+QHash<StarId,QString> StarMgr::sciNamesMapI18n;
+QMap<QString,StarId> StarMgr::sciNamesIndexI18n;
+QHash<StarId,QString> StarMgr::sciAdditionalNamesMapI18n;
+QMap<QString,StarId> StarMgr::sciAdditionalNamesIndexI18n;
+QHash<StarId, varstar> StarMgr::varStarsMapI18n;
+QMap<QString, StarId> StarMgr::varStarsIndexI18n;
+
+QHash<StarId, wds> StarMgr::wdsStarsMap;
+QMap<QString, StarId> StarMgr::wdsStarsIndex;
+QHash<StarId, binaryorbitstar> StarMgr::binaryOrbitStarMap;
 
 QMap<QString, crossid> StarMgr::crossIdMap;
-QMap<int, int> StarMgr::saoStarsIndex;
-QMap<int, int> StarMgr::hdStarsIndex;
-QMap<int, int> StarMgr::hrStarsIndex;
+QMap<int, StarId> StarMgr::saoStarsIndex;
+QMap<int, StarId> StarMgr::hdStarsIndex;
+QMap<int, StarId> StarMgr::hrStarsIndex;
 
 QStringList initStringListFromFile(const QString& file_name)
 {
@@ -116,6 +128,16 @@ QString StarMgr::convertToComponentIds(int index)
 		return "";
 	}
 	return component_array.at(index);
+}
+
+QString StarMgr::convertToOjectTypes(int index)
+{
+	if (index < 0 || index >= objtype_array.size())
+	{
+		qDebug() << "convertToObjTypeIds: bad index: " << index << ", max: " << objtype_array.size();
+		return "";
+	}
+	return objtype_array.at(index).trimmed();
 }
 
 
@@ -161,7 +183,7 @@ StarMgr::~StarMgr(void)
 
 QString StarMgr::getCommonName(int hip)
 {
-	QHash<int,QString>::const_iterator it(commonNamesMapI18n.find(hip));
+	QHash<StarId,QString>::const_iterator it(commonNamesMapI18n.find(hip));
 	if (it!=commonNamesMapI18n.end())
 		return it.value();
 	return QString();
@@ -169,7 +191,7 @@ QString StarMgr::getCommonName(int hip)
 
 QString StarMgr::getSciName(int hip)
 {
-	QHash<int,QString>::const_iterator it(sciNamesMapI18n.find(hip));
+	QHash<StarId,QString>::const_iterator it(sciNamesMapI18n.find(hip));
 	if (it!=sciNamesMapI18n.end())
 		return it.value();
 	return QString();
@@ -177,7 +199,7 @@ QString StarMgr::getSciName(int hip)
 
 QString StarMgr::getSciAdditionalName(int hip)
 {
-	QHash<int,QString>::const_iterator it(sciAdditionalNamesMapI18n.find(hip));
+	QHash<StarId,QString>::const_iterator it(sciAdditionalNamesMapI18n.find(hip));
 	if (it!=sciAdditionalNamesMapI18n.end())
 		return it.value();
 	return QString();
@@ -186,7 +208,7 @@ QString StarMgr::getSciAdditionalName(int hip)
 
 QString StarMgr::getGcvsName(int hip)
 {
-	QHash<int,varstar>::const_iterator it(varStarsMapI18n.find(hip));
+	QHash<StarId,varstar>::const_iterator it(varStarsMapI18n.find(hip));
 	if (it!=varStarsMapI18n.end())
 		return it.value().designation;
 	return QString();
@@ -194,7 +216,7 @@ QString StarMgr::getGcvsName(int hip)
 
 QString StarMgr::getGcvsVariabilityType(int hip)
 {
-	QHash<int,varstar>::const_iterator it(varStarsMapI18n.find(hip));
+	QHash<StarId,varstar>::const_iterator it(varStarsMapI18n.find(hip));
 	if (it!=varStarsMapI18n.end())
 		return it.value().vtype;
 	return QString();
@@ -202,7 +224,7 @@ QString StarMgr::getGcvsVariabilityType(int hip)
 
 float StarMgr::getGcvsMaxMagnitude(int hip)
 {
-	QHash<int,varstar>::const_iterator it(varStarsMapI18n.find(hip));
+	QHash<StarId,varstar>::const_iterator it(varStarsMapI18n.find(hip));
 	if (it!=varStarsMapI18n.end())
 		return it.value().maxmag;
 	return -99.f;
@@ -210,7 +232,7 @@ float StarMgr::getGcvsMaxMagnitude(int hip)
 
 int StarMgr::getGcvsMagnitudeFlag(int hip)
 {
-	QHash<int,varstar>::const_iterator it(varStarsMapI18n.find(hip));
+	QHash<StarId,varstar>::const_iterator it(varStarsMapI18n.find(hip));
 	if (it!=varStarsMapI18n.end())
 		return it.value().mflag;
 	return 0;
@@ -219,7 +241,7 @@ int StarMgr::getGcvsMagnitudeFlag(int hip)
 
 float StarMgr::getGcvsMinMagnitude(int hip, bool firstMinimumFlag)
 {
-	QHash<int,varstar>::const_iterator it(varStarsMapI18n.find(hip));
+	QHash<StarId,varstar>::const_iterator it(varStarsMapI18n.find(hip));
 	if (it!=varStarsMapI18n.end())
 	{
 		if (firstMinimumFlag)
@@ -236,7 +258,7 @@ float StarMgr::getGcvsMinMagnitude(int hip, bool firstMinimumFlag)
 
 QString StarMgr::getGcvsPhotometricSystem(int hip)
 {
-	QHash<int,varstar>::const_iterator it(varStarsMapI18n.find(hip));
+	QHash<StarId,varstar>::const_iterator it(varStarsMapI18n.find(hip));
 	if (it!=varStarsMapI18n.end())
 		return it.value().photosys;
 	return QString();
@@ -244,7 +266,7 @@ QString StarMgr::getGcvsPhotometricSystem(int hip)
 
 double StarMgr::getGcvsEpoch(int hip)
 {
-	QHash<int,varstar>::const_iterator it(varStarsMapI18n.find(hip));
+	QHash<StarId,varstar>::const_iterator it(varStarsMapI18n.find(hip));
 	if (it!=varStarsMapI18n.end())
 		return it.value().epoch;
 	return -99.f;
@@ -252,7 +274,7 @@ double StarMgr::getGcvsEpoch(int hip)
 
 double StarMgr::getGcvsPeriod(int hip)
 {
-	QHash<int,varstar>::const_iterator it(varStarsMapI18n.find(hip));
+	QHash<StarId,varstar>::const_iterator it(varStarsMapI18n.find(hip));
 	if (it!=varStarsMapI18n.end())
 		return it.value().period;
 	return -99.f;
@@ -260,26 +282,130 @@ double StarMgr::getGcvsPeriod(int hip)
 
 int StarMgr::getGcvsMM(int hip)
 {
-	QHash<int,varstar>::const_iterator it(varStarsMapI18n.find(hip));
+	QHash<StarId,varstar>::const_iterator it(varStarsMapI18n.find(hip));
 	if (it!=varStarsMapI18n.end())
 		return it.value().Mm;
 	return -99;
 }
 
+QString StarMgr::getCommonEnglishName(StarId hip)
+{
+	QHash<StarId,QString>::const_iterator it(commonNamesMap.find(hip));
+	if (it!=commonNamesMap.end())
+		return it.value();
+	return QString();
+}
+
+QString StarMgr::getCommonNameI18n(StarId hip)
+{
+	QHash<StarId,QString>::const_iterator it(commonNamesMapI18n.find(hip));
+	if (it!=commonNamesMapI18n.end())
+		return it.value();
+	return QString();
+}
+
+QString StarMgr::getSciDesignation(StarId hip)
+{
+	QHash<StarId,QString>::const_iterator it(sciNamesMapI18n.find(hip));
+	if (it!=sciNamesMapI18n.end())
+		return it.value();
+	return QString();
+}
+
+QString StarMgr::getSciExtraDesignation(StarId hip)
+{
+	QHash<StarId,QString>::const_iterator it(sciAdditionalNamesMapI18n.find(hip));
+	if (it!=sciAdditionalNamesMapI18n.end())
+		return it.value();
+	return QString();
+}
+
+QString StarMgr::getGcvsDesignation(StarId hip)
+{
+	QHash<StarId,varstar>::const_iterator it(varStarsMapI18n.find(hip));
+	if (it!=varStarsMapI18n.end())
+		return it.value().designation;
+	return QString();
+}
+
+QString StarMgr::getWdsDesignation(StarId hip)
+{
+	QHash<StarId,wds>::const_iterator it(wdsStarsMap.find(hip));
+	if (it!=wdsStarsMap.end())
+		return QString("WDS J%1").arg(it.value().designation);
+	return QString();
+}
+
+QString StarMgr::getCulturalScreenLabel(StarId hip)
+{
+	const QString commonName = getCommonNameI18n(hip);
+	if (!commonName.isEmpty())
+		return commonName;
+	return getSciDesignation(hip);
+}
+
+QString StarMgr::getCulturalInfoLabel(StarId hip)
+{
+	return getCulturalScreenLabel(hip);
+}
+
+QString StarMgr::getGcvsSpectralType(StarId hip)
+{
+	QHash<StarId,varstar>::const_iterator it(varStarsMapI18n.find(hip));
+	if (it!=varStarsMapI18n.end())
+		return it.value().stype;
+	return QString();
+}
+
+int StarMgr::getWdsLastObservation(StarId hip)
+{
+	QHash<StarId,wds>::const_iterator it(wdsStarsMap.find(hip));
+	if (it!=wdsStarsMap.end())
+		return it.value().observation;
+	return 0;
+}
+
+float StarMgr::getWdsLastPositionAngle(StarId hip)
+{
+	QHash<StarId,wds>::const_iterator it(wdsStarsMap.find(hip));
+	if (it!=wdsStarsMap.end())
+		return it.value().positionAngle;
+	return -1.f;
+}
+
+float StarMgr::getWdsLastSeparation(StarId hip)
+{
+	QHash<StarId,wds>::const_iterator it(wdsStarsMap.find(hip));
+	if (it!=wdsStarsMap.end())
+		return it.value().separation;
+	return -1.f;
+}
+
+binaryorbitstar StarMgr::getBinaryOrbitData(StarId hip)
+{
+	return binaryOrbitStarMap.value(hip, binaryorbitstar());
+}
+
+void StarMgr::setDesignationUsage(const bool flag) { flagDesignations = flag; }
+void StarMgr::setFlagDblStarsDesignation(const bool flag) { flagDblStarsDesignation = flag; }
+void StarMgr::setFlagVarStarsDesignation(const bool flag) { flagVarStarsDesignation = flag; }
+void StarMgr::setFlagHIPDesignation(const bool flag) { flagHIPDesignation = flag; }
+void StarMgr::setFlagAdditionalNames(bool flag) { flagAdditionalStarNames = flag; }
+
 void StarMgr::copyDefaultConfigFile()
 {
 	try
 	{
-		StelFileMgr::makeSureDirExistsAndIsWritable(StelFileMgr::getUserDir()+"/stars/default");
-		starConfigFileFullPath = StelFileMgr::getUserDir()+"/stars/default/starsConfig.json";
+		StelFileMgr::makeSureDirExistsAndIsWritable(StelFileMgr::getUserDir()+"/stars/hip_gaia3");
+		starConfigFileFullPath = StelFileMgr::getUserDir()+"/stars/hip_gaia3/starsConfig.json";
 		qDebug() << "Creates file " << QDir::toNativeSeparators(starConfigFileFullPath);
-		QFile::copy(StelFileMgr::getInstallationDir()+"/stars/default/defaultStarsConfig.json", starConfigFileFullPath);
+		QFile::copy(StelFileMgr::getInstallationDir()+"/stars/hip_gaia3/defaultStarsConfig.json", starConfigFileFullPath);
 		QFile::setPermissions(starConfigFileFullPath, QFile::permissions(starConfigFileFullPath) | QFileDevice::WriteOwner);
 	}
 	catch (std::runtime_error& e)
 	{
 		qWarning() << e.what();
-		qFatal("Could not create configuration file stars/default/starsConfig.json");
+		qFatal("Could not create configuration file stars/hip_gaia3/starsConfig.json");
 	}
 }
 
@@ -288,7 +414,7 @@ void StarMgr::init()
 	QSettings* conf = StelApp::getInstance().getSettings();
 	Q_ASSERT(conf);
 
-	starConfigFileFullPath = StelFileMgr::findFile("stars/default/starsConfig.json", StelFileMgr::Flags(StelFileMgr::Writable|StelFileMgr::File));
+	starConfigFileFullPath = StelFileMgr::findFile("stars/hip_gaia3/starsConfig.json", StelFileMgr::Flags(StelFileMgr::Writable|StelFileMgr::File));
 	if (starConfigFileFullPath.isEmpty())
 	{
 		qWarning() << "Could not find the starsConfig.json file: will copy the default one.";
@@ -323,8 +449,6 @@ void StarMgr::init()
 	texPointer = StelApp::getInstance().getTextureManager().createTexture(StelFileMgr::getInstallationDir()+"/textures/pointeur2.png");   // Load pointer texture
 
 	StelApp::getInstance().getCore()->getGeodesicGrid(maxGeodesicGridLevel)->visitTriangles(maxGeodesicGridLevel,initTriangleFunc,this);
-	foreach(ZoneArray* z, gridLevels)
-		z->scaleAxis();
 	StelApp *app = &StelApp::getInstance();
 	connect(app, SIGNAL(languageChanged()), this, SLOT(updateI18n()));
 	connect(app, SIGNAL(skyCultureChanged(const QString&)), this, SLOT(updateSkyCulture(const QString&)));
@@ -375,7 +499,7 @@ bool StarMgr::checkAndLoadCatalog(const QVariantMap& catDesc)
 
 	// See if it is an absolute path, else prepend default path
 	if (!(StelFileMgr::isAbsolute(catalogFileName)))
-		catalogFileName = "stars/default/"+catalogFileName;
+		catalogFileName = "stars/hip_gaia3/"+catalogFileName;
 
 	QString catalogFilePath = StelFileMgr::findFile(catalogFileName);
 	if (catalogFilePath.isEmpty())
@@ -505,26 +629,40 @@ void StarMgr::loadData(QVariantMap starsConfig)
 	}
 	else
 	{
-		QString tmpFic = StelFileMgr::findFile("stars/default/" + cat_hip_sp_file_name);
+		QString tmpFic = StelFileMgr::findFile("stars/hip_gaia3/" + cat_hip_sp_file_name);
 		if (tmpFic.isEmpty())
-			qWarning() << "ERROR while loading data from " << QDir::toNativeSeparators(("stars/default/" + cat_hip_sp_file_name));
+			qWarning() << "ERROR while loading data from " << QDir::toNativeSeparators(("stars/hip_gaia3/" + cat_hip_sp_file_name));
 		else
 			spectral_array = initStringListFromFile(tmpFic);
 	}
 
-	const QString cat_hip_cids_file_name = starsConfig.value("hipComponentsIdsFile").toString();
-	if (cat_hip_cids_file_name.isEmpty())
+	// Component IDs are A..Z, index 0 means no component.
+	component_array.clear();
+	component_array.append("");
+	for (int i=0; i<26; ++i)
+		component_array.append(QString(QChar('A'+i)));
+
+	const QString cat_objtype_file_name = starsConfig.value("objecttypesFile").toString();
+	if (!cat_objtype_file_name.isEmpty())
 	{
-		qWarning() << "ERROR: stars:cat_hip_cids_file_name not found";
-	}
-	else
-	{
-		QString tmpFic = StelFileMgr::findFile("stars/default/" + cat_hip_cids_file_name);
+		QString tmpFic = StelFileMgr::findFile("stars/hip_gaia3/" + cat_objtype_file_name);
 		if (tmpFic.isEmpty())
-			qWarning() << "ERROR while loading data from " << QDir::toNativeSeparators(("stars/default/" + cat_hip_cids_file_name));
+			qWarning() << "ERROR while loading data from " << QDir::toNativeSeparators(("stars/hip_gaia3/" + cat_objtype_file_name));
 		else
-			component_array = initStringListFromFile(tmpFic);
+			objtype_array = initStringListFromFile(tmpFic);
 	}
+
+	QString filePath = StelFileMgr::findFile("stars/hip_gaia3/wds_hip_part.dat");
+	if (filePath.isEmpty())
+		qWarning() << "Could not load WDS data file: stars/hip_gaia3/wds_hip_part.dat";
+	else
+		loadWds(filePath);
+
+	filePath = StelFileMgr::findFile("stars/hip_gaia3/binary_orbitparam.dat");
+	if (filePath.isEmpty())
+		qWarning() << "Could not load binary orbital parameters data file: stars/hip_gaia3/binary_orbitparam.dat";
+	else
+		loadBinaryOrbitalData(filePath);
 
 	lastMaxSearchLevel = maxGeodesicGridLevel;
 	qDebug() << "Finished loading star catalogue data, max_geodesic_level: " << maxGeodesicGridLevel;
@@ -795,6 +933,15 @@ void StarMgr::draw(StelCore* core)
 
 	// Set temporary static variable for optimization
 	const float names_brightness = labelsFader.getInterstate() * starsFader.getInterstate();
+	const bool withCommonNameI18n = true;
+
+	// prepare for aberration: Explan. Suppl. 2013, (7.38)
+	const bool withAberration = core->getUseAberration();
+	Vec3d vel(0.);
+	if (withAberration)
+	{
+		vel = core->getAberrationVec(core->getJDE());
+	}
 
 	// Prepare openGL for drawing many stars
 	StelPainter sPainter(prj);
@@ -808,11 +955,11 @@ void StarMgr::draw(StelCore* core)
 	foreach(const ZoneArray* z, gridLevels)
 	{
 		int limitMagIndex=RCMAG_TABLE_SIZE;
-		const float mag_min = 0.001f*z->mag_min;
-		const float k = (0.001f*z->mag_range)/z->mag_steps; // MagStepIncrement
+		// overshoot by 7 mag because some stars can get brighter than the catalog minimum magnitude
+		const float mag_min = 0.001f*z->mag_min - 7.f;
 		for (int i=0;i<RCMAG_TABLE_SIZE;++i)
 		{
-			const float mag = mag_min+k*i;
+			const float mag = mag_min+0.05f*i;  // 0.05 mag MagStepIncrement
 			if (skyDrawer->computeRCMag(mag, &rcmag_table[i])==false)
 			{
 				if (i==0)
@@ -839,16 +986,22 @@ void StarMgr::draw(StelCore* core)
 		{
 			// Adapt magnitude limit of the stars labels according to FOV and labelsAmount
 			float maxMag = (skyDrawer->getLimitMagnitude()-6.5)*0.7+(labelsAmount*1.2f)-2.f;
-			int x = (int)((maxMag-mag_min)/k);
+			int x = (int)((maxMag-mag_min)/0.05f);
 			if (x > 0)
 				maxMagStarName = x;
 		}
 		int zone;
-		
+		const double withParallax = core->getUseParallax() * core->getParallaxFactor();
+		Vec3d diffPos(0., 0., 0.);
+		if (withParallax)
+			diffPos = core->getParallaxDiff(core->getJDE());
+
 		for (GeodesicSearchInsideIterator it1(*geodesic_search_result,z->level);(zone = it1.next()) >= 0;)
-			z->draw(&sPainter, zone, true, rcmag_table, limitMagIndex, core, maxMagStarName, names_brightness, viewportCaps);
+			z->draw(&sPainter, zone, true, rcmag_table, limitMagIndex, core, maxMagStarName, names_brightness, viewportCaps, withAberration, vel, withParallax, diffPos, withCommonNameI18n);
 		for (GeodesicSearchBorderIterator it1(*geodesic_search_result,z->level);(zone = it1.next()) >= 0;)
-			z->draw(&sPainter, zone, false, rcmag_table, limitMagIndex, core, maxMagStarName,names_brightness, viewportCaps);
+			z->draw(&sPainter, zone, false, rcmag_table, limitMagIndex, core, maxMagStarName,names_brightness, viewportCaps, withAberration, vel, withParallax, diffPos, withCommonNameI18n);
+		// always check the last zone because it is a global zone
+		z->draw(&sPainter, (20<<(z->level<<1)), false, rcmag_table, limitMagIndex, core, maxMagStarName, names_brightness, viewportCaps, withAberration, vel, withParallax, diffPos, withCommonNameI18n);
 	}
 	exit_loop:
 
@@ -914,21 +1067,27 @@ QList<StelObjectP > StarMgr::searchAround(const Vec3d& vv, double limFov, const 
 
 	// Iterate over the stars inside the triangles
 	f = cos(limFov * M_PI/180.);
+	const double withParallax = core->getUseParallax() * core->getParallaxFactor();
+	Vec3d diffPos(0., 0., 0.);
+	if (withParallax)
+		diffPos = core->getParallaxDiff(core->getJDE());
 	foreach(ZoneArray* z, gridLevels)
 	{
 		//qDebug() << "search inside(" << it->first << "):";
 		int zone;
 		for (GeodesicSearchInsideIterator it1(*geodesic_search_result,z->level);(zone = it1.next()) >= 0;)
 		{
-			z->searchAround(core, zone,v,f,result);
+			z->searchAround(core, zone, v, withParallax, diffPos, f, result);
 			//qDebug() << " " << zone;
 		}
 		//qDebug() << endl << "search border(" << it->first << "):";
 		for (GeodesicSearchBorderIterator it1(*geodesic_search_result,z->level); (zone = it1.next()) >= 0;)
 		{
-			z->searchAround(core, zone,v,f,result);
+			z->searchAround(core, zone, v, withParallax, diffPos, f, result);
 			//qDebug() << " " << zone;
 		}
+		// always search the last zone because it is a global zone
+		z->searchAround(core, (20<<(z->level<<1)), v, withParallax, diffPos, f, result);
 	}
 	return result;
 }
@@ -942,7 +1101,7 @@ void StarMgr::updateI18n()
 	const StelTranslator& trans = StelApp::getInstance().getLocaleMgr().getSkyTranslator();
 	commonNamesMapI18n.clear();
 	commonNamesIndexI18n.clear();
-	for (QHash<int,QString>::ConstIterator it(commonNamesMap.constBegin());it!=commonNamesMap.constEnd();it++)
+	for (QHash<StarId,QString>::ConstIterator it(commonNamesMap.constBegin());it!=commonNamesMap.constEnd();it++)
 	{
 		const int i = it.key();
 		transRx.exactMatch(it.value());
@@ -1018,14 +1177,14 @@ StelObjectP StarMgr::searchByNameI18n(const QString& nameI18n) const
     }
 
 	// Search by I18n common name
-	QMap<QString,int>::const_iterator it(commonNamesIndexI18n.find(objw));
+	QMap<QString,StarId>::const_iterator it(commonNamesIndexI18n.find(objw));
 	if (it!=commonNamesIndexI18n.end())
 	{
 		return searchHP(it.value());
 	}
 
 	// Search by sci name
-	QMap<QString,int>::const_iterator it2 = sciNamesIndexI18n.find(objw);
+	QMap<QString,StarId>::const_iterator it2 = sciNamesIndexI18n.find(objw);
 	if (it2!=sciNamesIndexI18n.end())
 	{
 		return searchHP(it2.value());
@@ -1033,14 +1192,14 @@ StelObjectP StarMgr::searchByNameI18n(const QString& nameI18n) const
 
 
 	// Search by additional sci name
-	QMap<QString,int>::const_iterator it3 = sciAdditionalNamesIndexI18n.find(objw);
+	QMap<QString,StarId>::const_iterator it3 = sciAdditionalNamesIndexI18n.find(objw);
 	if (it3!=sciAdditionalNamesIndexI18n.end())
 	{
 		return searchHP(it3.value());
 	}
 
 	// Search by GCVS name
-	QMap<QString,int>::const_iterator it4 = varStarsIndexI18n.find(objw);
+	QMap<QString,StarId>::const_iterator it4 = varStarsIndexI18n.find(objw);
 	if (it4!=varStarsIndexI18n.end())
 	{
 		return searchHP(it4.value());
@@ -1062,14 +1221,14 @@ StelObjectP StarMgr::searchByName(const QString& name) const
 	}
 
 	// Search by sci name
-	QMap<QString,int>::const_iterator it = sciNamesIndexI18n.find(objw);
+	QMap<QString,StarId>::const_iterator it = sciNamesIndexI18n.find(objw);
 	if (it!=sciNamesIndexI18n.end())
 	{
 		return searchHP(it.value());
 	}
 
 	// Search by additional sci name
-	QMap<QString,int>::const_iterator it2 = sciAdditionalNamesIndexI18n.find(objw);
+	QMap<QString,StarId>::const_iterator it2 = sciAdditionalNamesIndexI18n.find(objw);
 	if (it2!=sciAdditionalNamesIndexI18n.end())
 	{
 		return searchHP(it2.value());
@@ -1089,7 +1248,7 @@ QStringList StarMgr::listMatchingObjectsI18n(const QString& objPrefix, int maxNb
 
 	// Search for common names
 	if (useStartOfWords) {
-		for (QMap<QString,int>::const_iterator it(commonNamesIndexI18n.lowerBound(objw)); it!=commonNamesIndexI18n.end(); ++it)
+		for (QMap<QString,StarId>::const_iterator it(commonNamesIndexI18n.lowerBound(objw)); it!=commonNamesIndexI18n.end(); ++it)
 		{
 			if (it.key().startsWith(objw))
 			{
@@ -1104,7 +1263,7 @@ QStringList StarMgr::listMatchingObjectsI18n(const QString& objPrefix, int maxNb
 	}
 	else
 	{
-		QMapIterator<QString, int> i(commonNamesIndexI18n);
+		QMapIterator<QString, StarId> i(commonNamesIndexI18n);
 		while (i.hasNext())
 		{
 			i.next();
@@ -1127,7 +1286,7 @@ QStringList StarMgr::listMatchingObjectsI18n(const QString& objPrefix, int maxNb
 	if (objw.at(0).unicode() >= 0x0391 && objw.at(0).unicode() <= 0x03A9)
 		bayerRegEx.setPattern(bayerPattern.insert(1,"\\d?"));
 
-	for (QMap<QString,int>::const_iterator it(sciNamesIndexI18n.lowerBound(objw)); it!=sciNamesIndexI18n.end(); ++it)
+	for (QMap<QString,StarId>::const_iterator it(sciNamesIndexI18n.lowerBound(objw)); it!=sciNamesIndexI18n.end(); ++it)
 	{
 		if (it.key().indexOf(bayerRegEx)==0)
 		{
@@ -1140,7 +1299,7 @@ QStringList StarMgr::listMatchingObjectsI18n(const QString& objPrefix, int maxNb
 			break;
 	}
 
-	for (QMap<QString,int>::const_iterator it(sciAdditionalNamesIndexI18n.lowerBound(objw)); it!=sciAdditionalNamesIndexI18n.end(); ++it)
+	for (QMap<QString,StarId>::const_iterator it(sciAdditionalNamesIndexI18n.lowerBound(objw)); it!=sciAdditionalNamesIndexI18n.end(); ++it)
 	{
 		if (it.key().indexOf(bayerRegEx)==0)
 		{
@@ -1153,7 +1312,7 @@ QStringList StarMgr::listMatchingObjectsI18n(const QString& objPrefix, int maxNb
 			break;
 	}
 
-	for (QMap<QString,int>::const_iterator it(varStarsIndexI18n.lowerBound(objw)); it!=varStarsIndexI18n.end(); ++it)
+	for (QMap<QString,StarId>::const_iterator it(varStarsIndexI18n.lowerBound(objw)); it!=varStarsIndexI18n.end(); ++it)
 	{
 		if (it.key().startsWith(objw))
 		{
@@ -1200,7 +1359,7 @@ QStringList StarMgr::listMatchingObjects(const QString& objPrefix, int maxNbItem
 	// Search for common names
 	if (useStartOfWords)
 	{
-		for (QMap<QString,int>::const_iterator it(commonNamesIndex.lowerBound(objw)); it!=commonNamesIndex.end(); ++it)
+		for (QMap<QString,StarId>::const_iterator it(commonNamesIndex.lowerBound(objw)); it!=commonNamesIndex.end(); ++it)
 		{
 			if (it.key().startsWith(objw))
 			{
@@ -1215,7 +1374,7 @@ QStringList StarMgr::listMatchingObjects(const QString& objPrefix, int maxNbItem
 	}
 	else
 	{
-		QMapIterator<QString, int> i(commonNamesIndex);
+		QMapIterator<QString, StarId> i(commonNamesIndex);
 		while (i.hasNext())
 		{
 			i.next();
@@ -1238,7 +1397,7 @@ QStringList StarMgr::listMatchingObjects(const QString& objPrefix, int maxNbItem
 	if (objw.at(0).unicode() >= 0x0391 && objw.at(0).unicode() <= 0x03A9)
 		bayerRegEx.setPattern(bayerPattern.insert(1,"\\d?"));
 
-	for (QMap<QString,int>::const_iterator it(sciNamesIndexI18n.lowerBound(objw)); it!=sciNamesIndexI18n.end(); ++it)
+	for (QMap<QString,StarId>::const_iterator it(sciNamesIndexI18n.lowerBound(objw)); it!=sciNamesIndexI18n.end(); ++it)
 	{
 		if (it.key().indexOf(bayerRegEx)==0)
 		{
@@ -1251,7 +1410,7 @@ QStringList StarMgr::listMatchingObjects(const QString& objPrefix, int maxNbItem
 			break;
 	}
 
-	for (QMap<QString,int>::const_iterator it(sciAdditionalNamesIndexI18n.lowerBound(objw)); it!=sciAdditionalNamesIndexI18n.end(); ++it)
+	for (QMap<QString,StarId>::const_iterator it(sciAdditionalNamesIndexI18n.lowerBound(objw)); it!=sciAdditionalNamesIndexI18n.end(); ++it)
 	{
 		if (it.key().indexOf(bayerRegEx)==0)
 		{
@@ -1265,7 +1424,7 @@ QStringList StarMgr::listMatchingObjects(const QString& objPrefix, int maxNbItem
 	}
 
 	// Search for sci names for var stars
-	for (QMap<QString,int>::const_iterator it(varStarsIndexI18n.lowerBound(objw)); it!=varStarsIndexI18n.end(); ++it)
+	for (QMap<QString,StarId>::const_iterator it(varStarsIndexI18n.lowerBound(objw)); it!=varStarsIndexI18n.end(); ++it)
 	{
 		if (it.key().startsWith(objw))
 		{
@@ -1483,6 +1642,178 @@ void StarMgr::loadCrossIdentificationData(const QString& crossIdFile)
     }
 
     qDebug().noquote() << "Loaded" << readOk << "/" << totalRecords << "cross-identification data records for stars";
+}
+
+void StarMgr::loadWds(const QString& WdsFileName)
+{
+	wdsStarsMap.clear();
+	wdsStarsIndex.clear();
+
+	qDebug().noquote() << "Loading double stars from" << QDir::toNativeSeparators(WdsFileName);
+	QFile dsFile(WdsFileName);
+	if (!dsFile.open(QIODevice::ReadOnly | QIODevice::Text))
+	{
+		qWarning().noquote() << "Could not open" << QDir::toNativeSeparators(WdsFileName);
+		return;
+	}
+	const QStringList& allRecords = QString::fromUtf8(dsFile.readAll()).split('\n');
+	dsFile.close();
+
+	int readOk=0;
+	int totalRecords=0;
+	int lineNumber=0;
+	for (const auto& record : allRecords)
+	{
+		++lineNumber;
+		if (record.startsWith("//") || record.startsWith("#") || record.isEmpty())
+			continue;
+
+		++totalRecords;
+		const QStringList& fields = record.split('\t');
+		bool ok;
+		StarId hip = fields.at(0).toLongLong(&ok);
+		if (!ok || fields.size()<5)
+		{
+			qWarning() << "Parse error at line" << lineNumber << "in" << QDir::toNativeSeparators(WdsFileName);
+			continue;
+		}
+		if (wdsStarsMap.contains(hip))
+			continue;
+
+		wds doubleStar = {fields.at(1).trimmed(), fields.at(2).toInt(), fields.at(3).toFloat(), fields.at(4).toFloat()};
+		wdsStarsMap[hip] = doubleStar;
+		wdsStarsIndex[QString("WDS J%1").arg(doubleStar.designation.toUpper())] = hip;
+		++readOk;
+	}
+
+	qDebug().noquote() << "Loaded" << readOk << "/" << totalRecords << "double stars";
+}
+
+void StarMgr::loadBinaryOrbitalData(const QString& orbitalParamFile)
+{
+	qDebug().noquote() << "Loading orbital parameters data for binary system from" << QDir::toNativeSeparators(orbitalParamFile);
+	QFile opFile(orbitalParamFile);
+	if (!opFile.open(QIODevice::ReadOnly | QIODevice::Text))
+	{
+		qWarning().noquote() << "Could not open" << QDir::toNativeSeparators(orbitalParamFile);
+		return;
+	}
+	const QStringList& allRecords = QString::fromUtf8(opFile.readAll()).split('\n');
+	opFile.close();
+
+	binaryorbitstar orbitalData;
+	int readOk=0;
+	int totalRecords=0;
+	int lineNumber=0;
+	for (const auto& record : allRecords)
+	{
+		++lineNumber;
+		if (record.startsWith("//") || record.startsWith("#") || record.isEmpty())
+			continue;
+
+		++totalRecords;
+		const QStringList& fields = record.split('\t');
+		if (fields.size()!=18)
+		{
+			qWarning().noquote() << "Parse error at line" << lineNumber << "in" << QDir::toNativeSeparators(orbitalParamFile);
+			continue;
+		}
+
+		bool ok, allOK=true;
+		orbitalData.binary_period    = fields.at(2).toDouble(&ok);  allOK &= ok;
+		orbitalData.eccentricity     = fields.at(3).toFloat(&ok);   allOK &= ok;
+		orbitalData.inclination      = fields.at(4).toFloat(&ok);   allOK &= ok;
+		orbitalData.big_omega        = fields.at(5).toFloat(&ok);   allOK &= ok;
+		orbitalData.small_omega      = fields.at(6).toFloat(&ok);   allOK &= ok;
+		orbitalData.periastron_epoch = fields.at(7).toDouble(&ok);  allOK &= ok;
+		orbitalData.semi_major       = fields.at(8).toDouble(&ok);  allOK &= ok;
+		orbitalData.bary_distance    = fields.at(9).toDouble(&ok);  allOK &= ok;
+		orbitalData.data_epoch       = fields.at(10).toDouble(&ok); allOK &= ok;
+		orbitalData.bary_ra          = fields.at(11).toDouble(&ok); allOK &= ok;
+		orbitalData.bary_dec         = fields.at(12).toDouble(&ok); allOK &= ok;
+		orbitalData.bary_rv          = fields.at(13).toDouble(&ok); allOK &= ok;
+		orbitalData.bary_pmra        = fields.at(14).toDouble(&ok); allOK &= ok;
+		orbitalData.bary_pmdec       = fields.at(15).toDouble(&ok); allOK &= ok;
+		orbitalData.primary_mass     = fields.at(16).toFloat(&ok);  allOK &= ok;
+		orbitalData.secondary_mass   = fields.at(17).toFloat(&ok);  allOK &= ok;
+
+		StarId hip = fields.at(0).toLongLong(&ok); allOK &= ok;
+		orbitalData.hip = hip;
+		orbitalData.primary = true;
+		binaryOrbitStarMap[hip] = orbitalData;
+
+		hip = fields.at(1).toLongLong(&ok); allOK &= ok;
+		orbitalData.hip = hip;
+		orbitalData.primary = false;
+		binaryOrbitStarMap[hip] = orbitalData;
+
+		if (!allOK)
+		{
+			qWarning().noquote() << "Parse error at line" << lineNumber << "in" << QDir::toNativeSeparators(orbitalParamFile);
+			continue;
+		}
+		++readOk;
+	}
+
+	qDebug().noquote() << "Loaded" << readOk << "/" << totalRecords << "orbital parameters data for binary system";
+}
+
+StelObjectP StarMgr::searchGaia(StarId source_id) const
+{
+	const int maxSearchLevel = getMaxSearchLevel();
+	int matched = 0;
+	double out[3];
+	const int lv12_pix = static_cast<int>(source_id / 34359738368ULL);
+	healpix_pix2vec(4096, lv12_pix, out);
+	Vec3f vf(static_cast<float>(out[0]), static_cast<float>(out[1]), static_cast<float>(out[2]));
+
+	foreach (const ZoneArray* z, gridLevels)
+	{
+		const int index = StelApp::getInstance().getCore()->getGeodesicGrid(maxSearchLevel)->getZoneNumberForPoint(vf, z->level);
+		StelObjectP so = z->searchGaiaID(index, source_id, matched);
+		if (matched)
+			return so;
+		so = z->searchGaiaID((20<<(z->level<<1)), source_id, matched);
+		if (matched)
+			return so;
+	}
+	return StelObjectP();
+}
+
+StelObjectP StarMgr::searchByID(const QString& id) const
+{
+	return searchByName(id);
+}
+
+QList<StelObjectP> StarMgr::searchWithin(const SphericalRegionP region, const StelCore* core, const bool hipOnly, const float maxMag) const
+{
+	QList<StelObjectP> result;
+	if (!getFlagStars())
+		return result;
+
+	QVector<SphericalCap> caps = region->getBoundingSphericalCaps();
+	QVector<SphericalCap> largerCaps;
+	foreach (const SphericalCap& cap, caps)
+		largerCaps.append(SphericalCap(cap.n, qMin(cap.d, 0.75)));
+	const GeodesicSearchResult* geodesic_search_result = core->getGeodesicGrid(maxGeodesicGridLevel)->search(largerCaps, maxGeodesicGridLevel);
+
+	const double withParallax = core->getUseParallax() * core->getParallaxFactor();
+	Vec3d diffPos(0., 0., 0.);
+	if (withParallax)
+		diffPos = core->getParallaxDiff(core->getJDE());
+
+	foreach (const ZoneArray* z, gridLevels)
+	{
+		if (hipOnly && z->level>3)
+			continue;
+		int zone;
+		for (GeodesicSearchInsideIterator it1(*geodesic_search_result, z->level); (zone = it1.next()) >= 0;)
+			z->searchWithin(core, zone, region, withParallax, diffPos, hipOnly, maxMag, result);
+		for (GeodesicSearchBorderIterator it1(*geodesic_search_result, z->level); (zone = it1.next()) >= 0;)
+			z->searchWithin(core, zone, region, withParallax, diffPos, hipOnly, maxMag, result);
+		z->searchWithin(core, (20<<(z->level<<1)), region, withParallax, diffPos, hipOnly, maxMag, result);
+	}
+	return result;
 }
 
 
