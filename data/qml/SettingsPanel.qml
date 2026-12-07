@@ -22,14 +22,14 @@ import QtQuick 2.2
 StelDialog {
 	id: root
 	title: qsTr("Settings")
-	width: 240*stellarium.guiScaleFactor
+	width: rootStyle.niceMenuWidth
 	height: childrenRect.height
 	Column {
 		width: parent.width
 		Repeater {
 			model: settingsModel
 			StelListItem {
-				text: qsTranslate("ctx", title);
+				text: qsTr(title)
 				withArrow: true
 				onClicked: root.openPage(page)
 			}
@@ -62,6 +62,10 @@ StelDialog {
 			title: QT_TR_NOOP("Advanced")
 			page: "AdvancedDialog.qml"
 		}
+        ListElement {
+            title: QT_TR_NOOP("★商店★")
+            page: "StoreDialog.qml"
+        }
 		ListElement {
 			title: QT_TR_NOOP("About")
 			page: "AboutDialog.qml"

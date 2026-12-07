@@ -24,6 +24,8 @@ MouseArea {
 	id: root
 	property string text;
 	property alias action: stelAction.action
+	// Emitted after the associated action was triggered (if any).
+	signal triggered()
 
 	width: parent.width
 	height: textElem.height + 40*rootStyle.scale
@@ -53,5 +55,6 @@ MouseArea {
 
 	StelAction {
 		id: stelAction
+		onTriggered: root.triggered()
 	}
 }

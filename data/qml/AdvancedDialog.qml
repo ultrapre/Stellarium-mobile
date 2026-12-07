@@ -18,26 +18,19 @@
  */
 
 import QtQuick 2.2
-import QtQuick.Dialogs 1.0
-
-import QtQuick.Controls 2.5
-import QtQuick.Layouts 1.12
-import QtQuick.Controls.Styles 1.4
 import Stellarium 1.0
 
 StelDialog {
     id: advanceddiag
     title: qsTr("Advanced")
-    //width: rootStyle.niceMenuWidth
-    width: 240*stellarium.guiScaleFactor
-    height: childrenRect.height
+    width: rootStyle.niceMenuWidth
 
     Column {
         width: parent.width
         Repeater {
             model: advancedModel
             StelListItem {
-                text: qsTranslate("ctx", title);
+                text: qsTr(title)
                 withArrow: true
                 onClicked: advanceddiag.openPage(page)
             }
@@ -47,16 +40,48 @@ StelDialog {
     ListModel {
         id: advancedModel
         ListElement {
-            title: qsTr("Comets")
-            page: "Comets.qml"
+            title: qsTr("Eyepieces")
+            page: "OcularsSettings.qml"
         }
         ListElement {
-            title: qsTr("Plan Observation")
+            title: qsTr("Telrad sight")
+            page: "TelradSettings.qml"
+        }
+        ListElement {
+            title: qsTr("Camera / CCD")
+            page: "CCDSettings.qml"
+        }
+        ListElement {
+            title: qsTr("Observing list")
             page: "Observation.qml"
+        }
+        ListElement {
+            title: qsTr("AstroCalc")
+            page: "AstroCalc.qml"
         }
         ListElement {
             title: qsTr("Almanac")
             page: "Almanac.qml"
+        }
+        ListElement {
+            title: qsTr("Meteor showers")
+            page: "MeteorShowers.qml"
+        }
+        ListElement {
+            title: qsTr("Satellite passes")
+            page: "SatellitePasses.qml"
+        }
+        ListElement {
+            title: qsTr("Altitude vs time")
+            page: "AltVsTime.qml"
+        }
+        ListElement {
+            title: qsTr("Angle measure")
+            page: "AngleMeasureSettings.qml"
+        }
+        ListElement {
+            title: qsTr("Comets")
+            page: "Comets.qml"
         }
         ListElement {
             title: qsTr("Advanced Setting")
@@ -65,43 +90,4 @@ StelDialog {
     }
 
 }
-/*
-StelDialog {
-	id: root
-	title: qsTr("Advanced")
-	width: rootStyle.niceMenuWidth
 
-	// XXX: I guess we could move the flickable + column into a custom item.
-	Flickable {
-		width: root.width
-		height: Math.min(column.height, rootStyle.maxMenuHeight)
-		clip: true
-		contentWidth: column.width
-		contentHeight: column.height
-		flickableDirection: Flickable.VerticalFlick
-
-		Column {
-			id: column
-			width: root.width
-			height: childrenRect.height
-
-            StelButton {
-                text: qsTr("Update Comets (GVB)")
-                action: "action_updatecomets1"
-            }
-
-            StelButton {
-                text: qsTr("Update Comets (MPC)")
-                action: "action_updatecomets2"
-            }
-
-            StelButton {
-                text: qsTr("Restore default settings")
-                anchors.margins: rootStyle.margin
-                onClicked: stellarium.resetSettings()
-            }
-
-		}
-	}
-}
-*/
