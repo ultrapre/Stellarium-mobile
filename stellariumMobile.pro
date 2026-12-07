@@ -1,7 +1,7 @@
 
 TARGET = stellariumMobile
 VERSION = 0.12.3
-MOBILE_VERSION = 1.30.4
+MOBILE_VERSION = 1.30.5
 INCLUDEPATH += \
 	. src/ src/core src/core/modules src/core/external \
 	src/core/external/glues_stel/source src/core/external/kfilter \
