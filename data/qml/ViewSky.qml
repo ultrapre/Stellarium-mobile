@@ -163,7 +163,17 @@ StelDialog {
             text: qsTr("Show toast survey")
         }
 
-        StelIndexSelector {             label: qsTr("Projection")             valueText: stellarium.projectionName             onStep: stellarium.cycleProjection(delta)         } 
+        StelIndexSelector {
+            label: qsTr("Projection")
+            valueText: stellarium.projectionName
+            onStep: stellarium.cycleProjection(delta)
+        }
+
+        StelToggleRow {
+            label: qsTr("Equation of time")
+            value: stellarium.equationOfTimeEnabled
+            onToggled: stellarium.equationOfTimeEnabled = value
+        }
         StelListItem {
             checkbox: true
             action: "actionHorizontal_Flip"

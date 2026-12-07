@@ -549,6 +549,60 @@ void StelQuickStelItem::cycleProjection(int delta)
 
 	emit projectionChanged();
 }
+bool StelQuickStelItem::isEquationOfTimeEnabled() const
+{
+	QSettings* conf = StelApp::getInstance().getSettings();
+	return conf != Q_NULLPTR && conf->value("viewing/flag_equation_of_time", false).toBool();
+}
+
+void StelQuickStelItem::setEquationOfTimeEnabled(bool value)
+{
+	QSettings* conf = StelApp::getInstance().getSettings();
+	if (conf != Q_NULLPTR)
+	{
+		conf->setValue("viewing/flag_equation_of_time", value);
+		conf->sync();
+	}
+	emit equationOfTimeChanged();
+}
+
+QString StelQuickStelItem::getEquationOfTimeText() const
+{
+	StelCore* core = StelApp::getInstance().getCore();
+	SolarSystem* ssystem = GETSTELMODULE(SolarSystem);
+	if (core == Q_NULLPTR || ssystem == Q_NULLPTR)
+		return QString();
+
+	// Fast solution from Meeus, Astronomical Algorithms (2nd ed.), chapter 28.
+	const double JDE = core->getJDay();
+	const double T = (JDE - 2451545.0) / 36525.0;
+	const double tau = T * 0.1;
+	const double epsilon = ssystem->getEarth()->getRotObliquity();
+	const double e = (-0.0000001267*T - 0.000042037)*T + 0.016708634;
+	const double M = ((-0.0001537*T + 35999.05029)*T + 357.52911) * M_PI_180;
+	double Lo = std::fmod(280.4664567 + tau*(360007.6982779 + tau*(0.03032028 + tau*(1./49931. + tau*(-1./15300. - tau/2000000.)))), 360.0);
+	if (Lo < 0.0)
+		Lo += 360.0;
+	Lo *= M_PI_180;
+
+	double y = std::tan(epsilon*0.5);
+	y *= y;
+	const double equation = y*std::sin(2.0*Lo)
+		+ 2.0*e*std::sin(M)*(2.0*y*std::cos(2.0*Lo) - 1.0)
+		- 0.5*y*y*std::sin(4.0*Lo)
+		- 1.25*e*e*std::sin(2.0*M);
+
+	const double minutesValue = equation * M_180_PI * 4.0;
+	const QString sign = (minutesValue < 0.0) ? QString("-") : QString("+");
+	int minutes = qAbs(static_cast<int>(minutesValue));
+	int seconds = qRound((qAbs(minutesValue) - minutes)*60.0);
+	if (seconds == 60)
+	{
+		seconds = 0;
+		++minutes;
+	}
+	return QString("%1%2m %3s").arg(sign).arg(minutes).arg(seconds, 2, 10, QLatin1Char('0'));
+}
 void StelQuickStelItem::updateSkyView()
 {
     qDebug()<<"GETSTELMODULE(NebulaMgr)->updateCatalogShow()";

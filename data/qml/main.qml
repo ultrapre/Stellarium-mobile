@@ -321,6 +321,20 @@ Item {
 		}
 	}
 
+	// Equation of time readout (CORE-043).
+	Text {
+		id: equationOfTimeText
+		visible: stellarium.equationOfTimeEnabled
+		anchors {
+			horizontalCenter: parent.horizontalCenter
+			bottom: timeBarFrame.top
+			bottomMargin: 5*rootStyle.scale
+		}
+		color: "white"
+		font.pixelSize: rootStyle.fontSmallSize
+		text: qsTr("Equation of time") + ": " + stellarium.equationOfTimeText
+	}
+
 	TimeBar {
 		id: timeBar
 		opacity: (root.mode === "TIME")? 1 : 0
