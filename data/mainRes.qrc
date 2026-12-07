@@ -48,6 +48,11 @@
         <file>qml/images/world.png</file>
         <file>qml/InfoPanel.qml</file>
         <file>qml/StelCheckBox.qml</file>
+        <file>qml/StelSectionHeader.qml</file>
+        <file>qml/StelSettingCheck.qml</file>
+        <file>qml/StelSettingSlider.qml</file>
+        <file>qml/StelToggleRow.qml</file>
+        <file>qml/StelIndexSelector.qml</file>
         <file>qml/TimeBar.qml</file>
         <file>qml/SettingsPanel.qml</file>
         <file>qml/StelListItem.qml</file>
@@ -83,7 +88,19 @@
         <file>qml/ViewSky.qml</file>
         <file>qml/Comets.qml</file>
         <file>qml/Observation.qml</file>
+        <file>qml/OcularsSettings.qml</file>
+        <file>qml/TelradSettings.qml</file>
+        <file>qml/CCDSettings.qml</file>
+        <file>qml/AstroCalc.qml</file>
         <file>qml/Almanac.qml</file>
+        <file>qml/MeteorShowers.qml</file>
+        <file>qml/SatellitePasses.qml</file>
+        <file>qml/AltVsTime.qml</file>
+        <file>qml/AngleMeasureSettings.qml</file>
         <file>qml/AdvancedSetting.qml</file>
+        <file>qml/images/stores.png</file>
+        <file>qml/StoreDialog.qml</file>
+        <file>MeteorShowers.json</file>
+        <file>comets.mpc</file>
     </qresource>
 </RCC>

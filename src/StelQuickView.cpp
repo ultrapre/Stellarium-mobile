@@ -32,6 +32,9 @@
 #include "SolarSystem.hpp"
 #include "StelMovementMgr.hpp"
 #include "StelObjectMgr.hpp"
+#include "Oculars.hpp"
+#include "AngleMeasure.hpp"
+#include "MeteorMgr.hpp"
 
 #include <QSettings>
 #include <QQuickItem>
@@ -44,6 +47,8 @@
 #include <QOpenGLShader>
 #include <QScreen>
 #include <QTimer>
+#include <QQmlContext>
+#include <QQmlEngine>
 
 #ifdef Q_OS_ANDROID
 #include "StelAndroid.hpp"
@@ -211,6 +216,14 @@ void StelQuickView::synchronize()
 
 void StelQuickView::showGui()
 {
+	// StelApp (and therefore the Oculars module) only exists at this point, so
+	// expose it here rather than in init().
+	if (Oculars* oculars = GETSTELMODULE(Oculars))
+		engine()->rootContext()->setContextProperty("oculars", oculars);
+	if (AngleMeasure* angleMeasure = GETSTELMODULE(AngleMeasure))
+		engine()->rootContext()->setContextProperty("angleMeasure", angleMeasure);
+	if (MeteorMgr* meteorMgr = GETSTELMODULE(MeteorMgr))
+		engine()->rootContext()->setContextProperty("meteorMgr", meteorMgr);
 	setSource(QUrl("qrc:/qml/main.qml"));
 #ifdef Q_OS_ANDROID
 	StelAndroid::setCanPause(true);
