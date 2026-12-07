@@ -1033,12 +1033,35 @@ bool SolarSystemEditor::appendToSolarSystemConfigurationFile(QList<SsoElements> 
 	solarSystemSettings = Q_NULLPTR;
     */
 
+	//Remove any existing entries with the same name so that repeated imports
+	//replace orbital elements instead of duplicating sections.
+	{
+		QSettings solarSystemSettings(customSolarSystemFilePath, StelIniFormat);
+		for (auto object : objectList)
+		{
+			const QString name = object.value("name").toString();
+			if (name.isEmpty())
+				continue;
+			const QString group = object.value("section_name").toString();
+			if (loadedObjects.contains(name))
+			{
+				solarSystemSettings.remove(loadedObjects.value(name));
+				loadedObjects.remove(name);
+			}
+			else if (!group.isEmpty() && solarSystemSettings.childGroups().contains(group))
+			{
+				loadedObjects.remove(solarSystemSettings.value(group + "/name").toString());
+				solarSystemSettings.remove(group);
+			}
+		}
+		solarSystemSettings.sync();
+	}
+
 	//Write to file. (Handle as regular text file, not QSettings.)
     //TODO: The usual validation
 
 	QFile solarSystemConfigurationFile(customSolarSystemFilePath);
-//	if(solarSystemConfigurationFile.open(QFile::WriteOnly | QFile::Append | QFile::Text))
-    if(solarSystemConfigurationFile.open(QFile::WriteOnly | QFile::Text))
+	if (solarSystemConfigurationFile.open(QFile::WriteOnly | QFile::Append | QFile::Text))
 	{
 		QTextStream output (&solarSystemConfigurationFile);
 		bool appendedAtLeastOne = false;
