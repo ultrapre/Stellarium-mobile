@@ -1,0 +1,562 @@
+# Stellarium Mobile Feature Master (machine-readable)
+# generated: 2026-12-07
+# mobile_baseline: Stellarium Mobile v1.30.2; CMake kernel 0.13.0; 13 sky cultures; 4 landscapes
+# pc_baseline: Stellarium 26.3 local repository (D:/git/astro/stellarium); ~12 years / ~30k commits apart
+# core_diff: 231 core files compared, 123 locally modified; full kernel replacement is not an option
+# sources:
+#   - docs/visual-feature-map.txt  (visible UI baseline)
+#   - docs/gpt-advise.txt          (feature classification reference only; priorities not copied)
+# status_values: 已有 | 部分 | 缺失 | 待核实
+# implementation_values: 复用 | 回移 | 新写 | 外置舍弃
+# dependencies: list of feature_id. CORE-001 = on-demand chunked backport strategy (NOT a full upgrade).
+#   CORE-001A = self-contained one-shot backport; CORE-001B = structural refactor before backport.
+# rule: 回移 items depend on CORE-001A or CORE-001B; pure data/UI/external-service items must not depend on CORE-001*.
+
+core_features:
+  - feature_id: CORE-001
+    feature: "按需分块回移（保持 v0.13.0 基线，不做全量内核升级）"
+    status: 部分
+    implementation: 回移
+    dependencies: []
+    acceptance: "不整替换内核：按功能块从 PC 26.3 选择性摘取并适配当前 0.13.0 基线，单块可独立编译验证，且不覆盖 123 个本地已改核心文件。"
+
+  - feature_id: CORE-001A
+    feature: "单次回移块（自包含模块，补一次回移即可用）"
+    status: 部分
+    implementation: 回移
+    dependencies: [CORE-001]
+    acceptance: "该功能所需代码自包含且接口可在 0.13.0 上补齐，完成一次针对性回移后即可独立验收，不触发跨层重构。"
+
+  - feature_id: CORE-001B
+    feature: "结构性重构块（需先适配渲染/数据/对象层再回移）"
+    status: 部分
+    implementation: 回移
+    dependencies: [CORE-001]
+    acceptance: "先完成与 PC 26.3 差异较大的渲染管线、对象模型、星表/天空文化格式或 UI 框架适配，再回移功能代码并通过回归。"
+
+  - feature_id: CORE-002
+    feature: "恒星渲染（位置、颜色、星等、闪烁、消光）"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "在任意时间与地点，恒星坐标、颜色、亮度和大气消光正确变化，缩放与标签不错位。"
+
+  - feature_id: CORE-003
+    feature: "恒星自行与视差（PC: Proper Motion / Parallax）"
+    status: 部分
+    implementation: 回移
+    dependencies: [CORE-001B]
+    acceptance: "时间推进到 ±1000 年时高自行恒星位置按历元偏移，切换观测地点时近距恒星出现正确视差。"
+
+  - feature_id: CORE-004
+    feature: "太阳、月球与行星渲染及轨道（PC: Solar System Objects）"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "太阳、月球与八大行星在任意日期显示正确位置、相位和轨道线，并可被搜索、选中与居中。"
+
+  - feature_id: CORE-005
+    feature: "行星天然卫星（木卫、土卫等）"
+    status: 待核实
+    implementation: 复用
+    dependencies: [CORE-004]
+    acceptance: "主要天然卫星按轨道实时显示，能按名称搜索并在信息面板读到轨道与物理参数。"
+
+  - feature_id: CORE-006
+    feature: "深空天体渲染与纹理图像"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "Messier/NGC/IC 等目标按星等和角径显示，选中后能加载内置纹理图像且位置对齐。"
+
+  - feature_id: CORE-007
+    feature: "深空天体目录、过滤、轮廓与别名"
+    status: 已有
+    implementation: 复用
+    dependencies: [CORE-006]
+    acceptance: "目录、类型、星等、角大小和标签开关可组合过滤，轮廓、别名与指定名和实际 DSO 记录一致。"
+
+  - feature_id: CORE-008
+    feature: "星表数据升级与额外目录下载（DSO 3.23、扩展恒星表）"
+    status: 部分
+    implementation: 复用
+    dependencies: [CORE-053]
+    acceptance: "可下载并启用额外恒星表，DSO 数据升级到 3.23 后目录数量与 PC 26.x 一致且旧观测列表兼容。"
+
+  - feature_id: CORE-009
+    feature: "星座线、星座标签、艺术图、边界与星群"
+    status: 部分
+    implementation: 回移
+    dependencies: [CORE-001B]
+    acceptance: "星座线/名称/艺术图/边界正常显示，并可单独开启星群连线与名称。"
+
+  - feature_id: CORE-010
+    feature: "天球网格与标记（赤道、方位、黄道、子午圈、天极）"
+    status: 部分
+    implementation: 回移
+    dependencies: [CORE-001A]
+    acceptance: "赤道/方位网格、黄道、子午圈、天极和天球赤道可分别开关，并随坐标系与时间正确更新。"
+
+  - feature_id: CORE-011
+    feature: "地景（2D 全景、鱼眼、多边形）"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "内置地景可切换并随方位与视角正确对齐，地景说明和位置关联正确。"
+
+  - feature_id: CORE-012
+    feature: "3D 地景（PC: Scenery3D）"
+    status: 缺失
+    implementation: 外置舍弃
+    dependencies: []
+    acceptance: "确认移动端不内置 3D 场景编辑，仅约定从外部导入预构建场景包做只读查看。"
+
+  - feature_id: CORE-013
+    feature: "大气与天空光模型（PC: ShowMySky / 轻量模型）"
+    status: 部分
+    implementation: 回移
+    dependencies: [CORE-001B]
+    acceptance: "低端设备使用轻量天空光模型、高端设备启用 ShowMySky，切换模型时天空亮度和暮光过渡连续。"
+
+  - feature_id: CORE-014
+    feature: "光污染、银河亮度与黄道光"
+    status: 部分
+    implementation: 回移
+    dependencies: [CORE-001B]
+    acceptance: "光污染和银河亮度滑杆生效，黄道光/对日照可独立开关并随太阳位置变化。"
+
+  - feature_id: CORE-015
+    feature: "投影方式（球面、立体、鱼眼、Hammer、墨卡托等）"
+    status: 部分
+    implementation: 回移
+    dependencies: [CORE-001A]
+    acceptance: "支持 PC 26 常用投影（含 Mollweide、正弦、米勒），切换后网格、标签和地景仍对齐。"
+
+  - feature_id: CORE-016
+    feature: "视图翻转、赤道仪模式与夜间模式"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "水平/垂直翻转、赤道仪模式和夜间模式可独立开关，切换后交互与配色正确。"
+
+  - feature_id: CORE-017
+    feature: "星空文化切换（名称、艺术图、说明）"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "13 个内置星空文化可切换，星座名称、艺术图、边界和说明同步更新。"
+
+  - feature_id: CORE-018
+    feature: "星空文化扩展包与自定义导入（index.json）"
+    status: 部分
+    implementation: 回移
+    dependencies: [CORE-001B, CORE-017]
+    acceptance: "可导入 PC 26 文化的 index.json 包，新文化出现在列表且名称、艺术图、边界和说明完整。"
+
+  - feature_id: CORE-019
+    feature: "天体标签、提示与搜索高亮"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "恒星/行星/DSO/星座标签和提示数量可调，搜索命中目标在星图上高亮并可跳转。"
+
+  - feature_id: CORE-020
+    feature: "流星雨（数据、辐射点与渲染）"
+    status: 部分
+    implementation: 复用
+    dependencies: []
+    acceptance: "流星雨页面数据与天空渲染一致，峰值时间和辐射点位置正确，并可开关流星显示。"
+
+  - feature_id: CORE-021
+    feature: "人造卫星渲染、标签与轨迹"
+    status: 部分
+    implementation: 复用
+    dependencies: []
+    acceptance: "卫星按 TLE 显示在正确天空位置，标签、轨迹和分组开关生效。"
+
+  - feature_id: CORE-022
+    feature: "卫星目录与 TLE 在线更新"
+    status: 待核实
+    implementation: 复用
+    dependencies: [CORE-021]
+    acceptance: "联网后可更新 TLE 并持久化，失败时保留旧数据并给出可重试提示。"
+
+  - feature_id: CORE-023
+    feature: "卫星过境与可见性（地影、亮度估算）"
+    status: 部分
+    implementation: 回移
+    dependencies: [CORE-001A, CORE-021]
+    acceptance: "过境列表给出升起/最高/落下，并标出地影、太阳照明和估计亮度，区分几何过境与肉眼可见。"
+
+  - feature_id: CORE-024
+    feature: "彗星数据更新（MPC/COBS/vanBuitenen 回退链）"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "自动更新按内置快照→MPC→COBS→vanBuitenen 回退，保留自定义天体，失败时仍可离线使用。"
+
+  - feature_id: CORE-025
+    feature: "小行星与矮行星"
+    status: 待核实
+    implementation: 复用
+    dependencies: [CORE-004]
+    acceptance: "主要小行星和矮行星可按名称或编号搜索，星图位置与亮度与星历一致。"
+
+  - feature_id: CORE-026
+    feature: "动态天体目录（系外行星、新星、超新星、脉冲星、类星体）"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001B, CORE-028]
+    acceptance: "五类目录可分别下载、筛选和搜索，选中后显示类型专有信息且不拖慢常规星图。"
+
+  - feature_id: CORE-027
+    feature: "导航恒星（PC: NavStars）"
+    status: 缺失
+    implementation: 新写
+    dependencies: [CORE-028]
+    acceptance: "导航恒星可单独标记并按编号/名称检索，信息面板显示星等与导航用途。"
+
+  - feature_id: CORE-028
+    feature: "天体搜索（名称、编号、坐标）"
+    status: 部分
+    implementation: 新写
+    dependencies: []
+    acceptance: "支持名称、NGC/IC/HIP 等编号和 RA/Dec、Az/Alt 坐标搜索，输入时实时给出可跳转结果。"
+
+  - feature_id: CORE-029
+    feature: "SIMBAD 在线查询（PC: OnlineQueries）"
+    status: 缺失
+    implementation: 复用
+    dependencies: [CORE-028]
+    acceptance: "本地搜索无结果时可查询 SIMBAD，返回坐标/编号并可一键跳转或加入观测列表。"
+
+  - feature_id: CORE-030
+    feature: "天体信息面板与详情页"
+    status: 部分
+    implementation: 复用
+    dependencies: []
+    acceptance: "选中天体后可展开完整信息（坐标、星等、角径、距离、类型、别名），并能从详情页居中、跟踪或加入列表。"
+
+  - feature_id: CORE-031
+    feature: "选中、居中、跟踪与自动缩放"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "点击天体可选中/取消，居中按钮把目标移到视野中心，跟踪状态下自动缩放可用。"
+
+  - feature_id: CORE-032
+    feature: "日期时间设置与时间导航"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "可精确设置年月日时分秒、回到当前时刻、快进/倒放/实时，并支持拖动星空改变时间。"
+
+  - feature_id: CORE-033
+    feature: "启动时快进到夜间"
+    status: 已有
+    implementation: 复用
+    dependencies: [CORE-032]
+    acceptance: "开启后启动时自动推进到当地夜间，关闭后保持系统当前时间，设置可持久化。"
+
+  - feature_id: CORE-034
+    feature: "定位（GPS、手动经纬度、城市、地图选点）"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "GPS、手动经纬度、城市选择和地图拖动均能更新观测地点，GPS 不可用时正确降级。"
+
+  - feature_id: CORE-035
+    feature: "观测者与时区管理（PC 26.x Observers）"
+    status: 部分
+    implementation: 新写
+    dependencies: [CORE-034]
+    acceptance: "可保存多个观测者并正确处理时区/夏令时，切换观测者后时间、星空和计算同步更新。"
+
+  - feature_id: CORE-036
+    feature: "可观测性报告"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "选中天体后显示高度/方位、当前可见性、升起/中天/落下、最大高度和晨昏阶段，数值随地点时间一致。"
+
+  - feature_id: CORE-037
+    feature: "AstroCalc 位置与升中落（Positions / RTS）"
+    status: 部分
+    implementation: 新写
+    dependencies: [CORE-032]
+    acceptance: "可对任意天体（不止太阳系）计算指定时刻位置和升中落，结果与可观测性报告一致。"
+
+  - feature_id: CORE-038
+    feature: "AstroCalc 历表与天象（Ephemeris / Phenomena）"
+    status: 缺失
+    implementation: 新写
+    dependencies: [CORE-037]
+    acceptance: "可生成指定时间跨度的历表，并计算合、冲、留、逆行等行星天象及角距。"
+
+  - feature_id: CORE-039
+    feature: "AstroCalc 图表（高度、方位、月度高度、月距）"
+    status: 部分
+    implementation: 新写
+    dependencies: []
+    acceptance: "提供高度-时间、方位-时间、月度高度和月距图，切换目标/时间范围时曲线正确刷新。"
+
+  - feature_id: CORE-040
+    feature: "What's Up Tonight（今晚可见目标）"
+    status: 部分
+    implementation: 新写
+    dependencies: [CORE-037]
+    acceptance: "按地点和日期生成今晚可见目标，至少覆盖太阳系、Messier 和亮 DSO，并可加入观测列表。"
+
+  - feature_id: CORE-041
+    feature: "行星计算器（Planetary Calculator）"
+    status: 缺失
+    implementation: 新写
+    dependencies: []
+    acceptance: "可计算行星角径、相位、亮度、距离等参数并随日期更新。"
+
+  - feature_id: CORE-042
+    feature: "日月食与凌日计算"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001A, CORE-032]
+    acceptance: "可列出指定时间范围内的日食、月食和凌日，给出类型、食分、可见地点与本地时间。"
+
+  - feature_id: CORE-043
+    feature: "天文年历与时间方程（Almanac / Equation of Time）"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001A]
+    acceptance: "年历给出每日太阳/月亮升落、月相和晨昏时间，时间方程读数与 PC 26 一致。"
+
+  - feature_id: CORE-044
+    feature: "指针坐标（PC: PointerCoordinates）"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001A]
+    acceptance: "长按或十字准星指向天空时实时显示 RA/Dec、Az/Alt，并可锁定读数与复制坐标。"
+
+  - feature_id: CORE-045
+    feature: "观测列表（添加、已观测、过滤、导入）"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "可添加选中天体、标记/取消已观测、移除条目、按列表过滤天空，并从文件导入或清空列表。"
+
+  - feature_id: CORE-046
+    feature: "观测规划与观测记录"
+    status: 缺失
+    implementation: 新写
+    dependencies: [CORE-045, CORE-040]
+    acceptance: "可按地点、日期和月光生成观测顺序与最佳窗口，记录时间/地点/备注并导出观测列表。"
+
+  - feature_id: CORE-047
+    feature: "角度测量（PC: AngleMeasure）"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "启用后在天空拖动可测量两点角距/方位角，读数实时更新，清除按钮可复位。"
+
+  - feature_id: CORE-048
+    feature: "自定义太阳系天体导入（PC: SolarSystemEditor）"
+    status: 部分
+    implementation: 复用
+    dependencies: [CORE-004]
+    acceptance: "可导入 ssystem.ini/json 自定义天体，导入后出现在搜索、渲染和观测列表中。"
+
+  - feature_id: CORE-049
+    feature: "天文历法（PC: Calendars）"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001A]
+    acceptance: "可切换多种历法显示日期，并查看对应文化或历史日期与天文周期。"
+
+  - feature_id: CORE-050
+    feature: "考古天文线（PC: ArchaeoLines）"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001A]
+    acceptance: "可显示至日/分日或自定义方位线，并随地点与日期正确变化。"
+
+  - feature_id: CORE-051
+    feature: "天体可见性过滤（PC: ObjectVisibility）"
+    status: 缺失
+    implementation: 新写
+    dependencies: [CORE-007]
+    acceptance: "可按类型、星等、高度和可见性过滤星图与搜索，过滤条件可保存并恢复。"
+
+  - feature_id: CORE-052
+    feature: "轻量自动化接口（预设动作，不暴露完整脚本控制台）"
+    status: 缺失
+    implementation: 新写
+    dependencies: [CORE-032]
+    acceptance: "可通过预设动作或 URL scheme 设置时间、跳转天体、切换显示并播放演示序列，不暴露完整脚本控制台。"
+
+  - feature_id: CORE-053
+    feature: "数据包下载管理（星表、地景、星空文化）"
+    status: 缺失
+    implementation: 新写
+    dependencies: [CORE-018]
+    acceptance: "应用内可浏览、下载和启用星表、地景与星空文化包，支持断点、校验和离线启用。"
+
+  - feature_id: CORE-054
+    feature: "桌面专属能力（远程控制、Text UI、多窗口、球幕投影、脚本控制台）"
+    status: 缺失
+    implementation: 外置舍弃
+    dependencies: []
+    acceptance: "确认不打包桌面控制台、多窗口、球幕投影和完整脚本引擎，远程控制仅通过外置服务完成。"
+
+imaging_features:
+  - feature_id: IMG-001
+    feature: "DSS/DSS2 背景巡天（TOAST）"
+    status: 部分
+    implementation: 复用
+    dependencies: []
+    acceptance: "开启后在任意视野按当前缩放加载 DSS 图块，平移/缩放不错位，弱网失败不阻塞星图。"
+
+  - feature_id: IMG-002
+    feature: "HiPS 通用巡天"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001B]
+    acceptance: "可加载 HiPS 目录并按层级获取图块，支持多波段切换和视野裁剪。"
+
+  - feature_id: IMG-003
+    feature: "太阳系 HiPS 表面影像"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001B, IMG-002]
+    acceptance: "月球与主要行星表面可按 HiPS 层级显示，并随自转与视角正确贴图。"
+
+  - feature_id: IMG-004
+    feature: "巡天选择与多 Survey 管理"
+    status: 缺失
+    implementation: 新写
+    dependencies: [IMG-001, IMG-002]
+    acceptance: "设置中可启用/切换多个巡天，显示名称、波段和许可信息，切换后底图即时更新。"
+
+  - feature_id: IMG-005
+    feature: "深空天体图像与纹理管理（PC: NebulaTextures）"
+    status: 部分
+    implementation: 回移
+    dependencies: [CORE-001A, CORE-006]
+    acceptance: "DSO 纹理可按天体加载，用户图片可导入并按真实位置与旋转对齐。"
+
+  - feature_id: IMG-006
+    feature: "离线影像缓存与分级加载"
+    status: 缺失
+    implementation: 新写
+    dependencies: [IMG-001, IMG-002]
+    acceptance: "可手动缓存天区，离线仍显示已缓存图块，缓存上限与清理策略可配置。"
+
+  - feature_id: IMG-007
+    feature: "巡天影像叠加与透明度"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001A, IMG-001]
+    acceptance: "巡天影像可作为背景或叠加层并调节透明度，星表、标签和网格保持可读。"
+
+  - feature_id: IMG-008
+    feature: "用户图像与 Plate Solving 工作流"
+    status: 缺失
+    implementation: 外置舍弃
+    dependencies: []
+    acceptance: "不在移动端做图像解析/对齐，用户图像经外部工具生成标准纹理包后再导入。"
+
+  - feature_id: IMG-009
+    feature: "星轨/长曝光效果（PC 26.x Star Trails）"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001B]
+    acceptance: "开启星轨后天空按曝光时长累积轨迹，切换赤道仪/方位模式时轨迹方向正确。"
+
+device_features:
+  - feature_id: DEV-001
+    feature: "目镜视场模拟（PC: Oculars）"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "选择望远镜/目镜/Barlow 后视场圆、放大率和十字线正确显示，切换目标不丢配置。"
+
+  - feature_id: DEV-002
+    feature: "望远镜、目镜与 CCD 配置管理"
+    status: 部分
+    implementation: 新写
+    dependencies: [DEV-001]
+    acceptance: "应用内可增删改望远镜、目镜、Barlow 和传感器配置并持久化，兼容 PC Oculars ini。"
+
+  - feature_id: DEV-003
+    feature: "Telrad 寻星镜视场"
+    status: 已有
+    implementation: 复用
+    dependencies: []
+    acceptance: "三环直径和自动缩放可调，开启后环径与实际视场角一致。"
+
+  - feature_id: DEV-004
+    feature: "Camera/CCD 传感器视场"
+    status: 部分
+    implementation: 复用
+    dependencies: [DEV-002]
+    acceptance: "选择传感器后画幅尺寸、旋转和裁剪框按真实视场显示，可与目镜视图叠加。"
+
+  - feature_id: DEV-005
+    feature: "Mosaic Camera 多相机布局（PC: MosaicCamera）"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001A, DEV-004]
+    acceptance: "可组合多个相机/传感器形成马赛克视场，保存布局并用于拍摄规划。"
+
+  - feature_id: DEV-006
+    feature: "望远镜控制（TCP / Stellarium Telescope Protocol）"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001A, CORE-031]
+    acceptance: "通过 Wi-Fi/TCP 连接望远镜后可读位置并执行 GOTO/Sync/Stop，星图上的望远镜标记同步。"
+
+  - feature_id: DEV-007
+    feature: "INDI 客户端"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001A, DEV-006]
+    acceptance: "可连接 INDI Server、浏览设备树并控制望远镜/相机基础属性。"
+
+  - feature_id: DEV-008
+    feature: "RTS2 远程控制"
+    status: 缺失
+    implementation: 外置舍弃
+    dependencies: [DEV-006]
+    acceptance: "不本地实现 RTS2 驱动，远程台通过外部服务或 INDI 网关接入。"
+
+  - feature_id: DEV-009
+    feature: "ASCOM 驱动体系"
+    status: 缺失
+    implementation: 外置舍弃
+    dependencies: []
+    acceptance: "不移植 Windows ASCOM 体系，需要时通过外部 ASCOM/INDI 网关暴露统一接口。"
+
+  - feature_id: DEV-010
+    feature: "望远镜位置标记与 Sync 同步"
+    status: 缺失
+    implementation: 回移
+    dependencies: [CORE-001A, DEV-006]
+    acceptance: "星图显示望远镜当前指向和视场框，Sync 后与选中目标对齐。"
+
+  - feature_id: DEV-011
+    feature: "传感器控制（陀螺仪/罗盘指向）"
+    status: 待核实
+    implementation: 复用
+    dependencies: []
+    acceptance: "开启后手机姿态实时驱动视野，无漂移或卡顿，可随时关闭并恢复手势控制。"
+
+  - feature_id: DEV-012
+    feature: "多端同步（PC: RemoteSync）"
+    status: 缺失
+    implementation: 外置舍弃
+    dependencies: []
+    acceptance: "不做设备间实时同步，观测列表和位置通过文件或外部服务交换。"
+
+  - feature_id: DEV-013
+    feature: "VR/投影仪/虚拟望远镜扩展（Oculus、LensDistortionEstimator、Vts）"
+    status: 缺失
+    implementation: 外置舍弃
+    dependencies: []
+    acceptance: "不打包 VR 头显、投影仪畸变标定和虚拟望远镜功能，相关场景由外置应用承担。"

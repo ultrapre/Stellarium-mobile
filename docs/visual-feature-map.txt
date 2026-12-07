@@ -1,0 +1,825 @@
+Stellarium Mobile 可视功能点
+说明
+  记录对象
+    当前仓库构建的移动端版本
+  记录方式
+    按屏幕分组
+    缩进表示层级
+    每条为可见元素或可点入口
+  文字说明
+    标签尽量使用界面原文
+    未翻译条目保留英文
+    未确认表示未在设备上逐项验证
+
+一、主页 星空主界面
+  星空画布
+    可见元素
+      星空
+      恒星
+      行星
+      深空天体
+      天体标签
+      星座线
+      星座标签
+      星座艺术图
+      赤道网格
+      方位网格
+      地面与地景
+      大气
+      方向字母 N NE E SE S SW W NW
+      右下时间
+      右下日期 仅时间拖动模式
+      FOV 数值 短暂显示
+    手势
+      单指拖动
+        平移星空
+      双指捏合
+        缩放
+      单指点击天体
+        选中天体
+        顶部左侧出现天体信息面板
+      再次点击同一天体
+        取消选择
+      时间拖动模式单指拖动
+        改变时间
+        拖动期间临时显示赤道网格
+  底部按钮
+    左下
+      打开快捷栏
+    底部中间
+      放大按钮
+      缩小按钮
+      默认模式半透明
+      按住放大或缩小按钮
+        连续缩放
+    右下
+      时间文字
+      点击
+        进入时间拖动模式
+  顶部区域
+    搜索栏
+      位置
+        顶部
+      显示条件
+        快捷栏模式
+      可见元素
+        放大镜图标
+        搜索占位文字
+        搜索结果列表
+      可点入口
+        输入文字
+          实时显示匹配天体
+        点搜索结果
+          跳转到该天体
+          返回主页
+        按回车
+          跳转到输入名称对应天体
+          返回主页
+    天体信息面板
+      位置
+        左上
+      显示条件
+        已选中天体且处于主页模式
+      可见元素
+        天体名称
+        简短信息
+        居中按钮
+        放大按钮
+        缩小按钮
+        可观测性开关
+        详细信息公开文本
+        可观测性报告
+        关闭按钮
+      可点入口
+        点名称区域
+          展开或收起详细信息公开文本
+        点居中按钮
+          将选中天体移到视野中心
+        点放大按钮
+          仅在跟踪状态显示
+          自动放大
+        点缩小按钮
+          仅在跟踪状态显示
+          自动缩小
+        点可观测性开关
+          展开或收起报告
+        点关闭按钮
+          取消选择并隐藏面板
+      可观测性报告
+        高度与方位
+        当前是否可见
+        升起 中天 落下
+        最大高度
+        昼光 民用暮光 航海暮光 天文暮光 夜间
+  底部区域
+    快捷栏入口
+      位置
+        左下
+      点击
+        显示快捷栏
+    快捷栏
+      位置
+        底部居中
+      可见元素
+        十二个开关按钮
+        设置按钮 快捷栏上方左侧
+        所在地点文字 快捷栏上方
+      开关按钮
+        星座线
+        星座标签
+        星空文化艺术图
+        赤道网格
+        方位网格
+        地景
+        大气
+        方向点
+        深空天体名称
+        卫星提示
+        传感器控制
+        夜间模式
+      可点入口
+        点任一开关
+          切换对应显示
+        点设置
+          打开设置面板
+        点星空
+          关闭快捷栏并返回主页
+  左右侧栏
+    当前版本没有独立左右侧栏
+    左上为天体信息面板
+    设置面板从左侧滑入
+    右侧只有时间显示
+  按钮组
+    快捷栏十二个显示开关
+    底部缩放组
+    底部时间入口
+  时间拖动模式
+    进入
+      点右下时间
+    可见元素
+      时间条
+      当前时间
+      日期
+      倍率文字
+      倒放按钮
+      实时按钮
+      快进按钮
+      回到现在按钮
+    手势
+      单指拖动星空
+        改变时间
+        临时显示赤道网格
+      松开
+        回到主页
+    提示
+      Drag sky to move in time
+  系统键
+    Menu
+      打开快捷栏
+    Search
+      打开快捷栏并聚焦搜索
+    Back
+      主页模式退出应用
+      其他模式返回主页
+
+二、设置面板
+  入口
+    快捷栏左下设置按钮
+  位置
+    从左侧滑入
+  可见元素
+    标题 设置
+    返回箭头
+    设置项列表
+  设置项
+    日期及时间
+      打开日期与时间
+    地景
+      打开地景
+    所在地点
+      打开所在地点
+    显示
+      打开显示
+    星空文化
+      打开星空文化
+    高级
+      打开高级
+    ★商店★
+      打开商店
+    关于
+      打开关于
+  手势
+    向左滑动超过阈值
+      关闭面板
+    点返回箭头或标题栏
+      关闭面板
+
+三、日期与时间
+  入口
+    设置 日期及时间
+  可见元素
+    标题 日期及时间
+    Advance to night at startup 开关
+    跳至当前时刻按钮
+    年 月 日 时 分 秒 数字选择器
+  可点入口
+    切换启动时快进到夜间
+      开启后启动时自动快进到夜间
+    点跳至当前时刻
+      时间回到当前时刻
+    调整年 月 日 时 分 秒
+      立即更新时间
+
+四、地景
+  入口
+    设置 地景
+  可见元素
+    标题 地景
+    地景名称列表
+    地景说明区域
+  可点入口
+    点地景名称
+      立即切换地景
+      列表显示选中状态
+  手势
+    列表上下滚动
+    说明区域上下滚动
+
+五、所在地点
+  入口
+    设置 所在地点
+  可见元素
+    标题 所在地点
+    GPS 开关
+    Latitude 行
+    Longitude 行
+    地名/城市: 行
+    地图
+  可点入口
+    切换 GPS
+      启用或关闭自动定位
+      搜索中显示搜索状态
+    点纬度
+      打开纬度选择器
+    点经度
+      打开经度选择器
+    点地名城市
+      打开城市选择页
+    拖动地图
+      更新地点
+  状态
+    GPS 开启时纬度和经度行不可编辑
+    GPS 不可用时 GPS 开关不可用
+  纬度选择器
+    入口
+      所在地点 点 Latitude
+    可见元素
+      标题 Latitude
+      度 分 秒 数字选择器
+      方向 N S
+    可点入口
+      调整度 分 秒 方向
+        实时更新纬度
+  经度选择器
+    入口
+      所在地点 点 Longitude
+    可见元素
+      标题 Longitude
+      度 分 秒 数字选择器
+      方向 E W
+    可点入口
+      调整度 分 秒 方向
+        实时更新经度
+  城市选择页
+    入口
+      所在地点 点 地名/城市:
+    可见元素
+      标题 Pick Country 或 Pick City
+      过滤输入框
+      国家列表
+      城市列表
+    可点入口
+      输入过滤文字
+        过滤国家或城市
+      点国家
+        进入该国家的城市列表
+      点城市
+        设置地点
+        关闭页面
+    手势
+      列表上下滚动
+
+六、显示
+  入口
+    设置 显示
+  可见元素
+    标题 显示
+    天空
+    深空天体
+  可点入口
+    天空
+      打开天空显示设置
+    深空天体
+      打开深空天体设置
+
+  天空页
+    入口
+      显示 天空
+    可见元素
+      标题 天空
+      Sky display 分区
+      行星标识
+      黄道线
+      子午圈
+      星座界线
+      Telrad circles
+      Background survey 分区
+      Digitized Sky Survey
+      投影方式 分区
+      水平翻转
+      垂直翻转
+      赤道仪
+      Rendering 分区
+      光污染滑杆
+      银河亮度滑杆
+      线宽滑杆
+    手势
+      上下滚动
+
+  深空天体页
+    入口
+      显示 深空天体
+    可见元素
+      标题 深空天体
+      Displayed amount 分区
+      Hints amount 滑杆
+      Labels amount 滑杆
+      Visibility limits 分区
+      Magnitude limit 开关
+      Faintest magnitude 滑杆
+      Angular size limit 开关
+      角大小范围滑杆
+      Catalogs 分区
+      目录复选框 M C NGC IC B Sh2 vdB RCW LDN LBN Cr Mel PGC UGC Ced Arp VV PK PN G SNR G ACO HCG ESO vdBH DWB Tr St Ru vdB-Ha Other Observed Observing
+      Object types 分区
+      Use type filter 开关
+      类型复选框 星系 亮星云 行星状星云 超新星遗迹 及其他类型
+      Labels and outlines 分区
+      Proportional hints
+      Outlines
+      Additional names
+      Use designations as labels
+      按面亮度控制标识和标签的可见性
+    状态
+      Magnitude limit 关闭时 Faintest magnitude 不可用
+      Angular size limit 关闭时角大小范围不可用
+      Use type filter 关闭时类型复选框不可用
+    手势
+      上下滚动
+
+七、星空文化
+  入口
+    设置 星空文化
+  可见元素
+    标题 星空文化
+    星空文化名称列表
+    星空文化说明区域
+  可点入口
+    点星空文化名称
+      立即切换星空文化
+      列表显示选中状态
+    点说明区域内的链接
+      在浏览器中打开链接
+  手势
+    列表上下滚动
+    说明区域上下滚动
+
+八、高级
+  入口
+    设置 高级
+  可见元素
+    标题 高级
+    二级页面列表
+  列表项
+    目镜
+      打开目镜
+    Telrad寻星镜视场
+      打开 Telrad 设置
+    Camera / CCD
+      打开相机与 CCD
+    观测列表
+      打开观测列表
+    AstroCalc
+      打开 AstroCalc
+    Meteor showers
+      打开流星雨
+    Satellite passes
+      打开卫星过境
+    Altitude vs time
+      打开高度随时间变化
+    角度测量
+      打开角度测量
+    彗星
+      打开彗星
+    高级设置
+      打开高级设置
+
+九、商店
+  入口
+    设置 ★商店★
+  可见元素
+    标题 商店
+    商店图片
+    卡片标题 天文器材与观测指导
+    按钮 ★ 从厂家代理购买天文器材 ★
+    按钮 获取天文观测指导
+    提示 点击按钮将在浏览器中打开链接
+  可点入口
+    点购买按钮
+      在浏览器打开淘宝店铺
+    点指导按钮
+      在浏览器打开知乎主页
+  手势
+    上下滚动
+
+十、关于
+  入口
+    设置 关于
+  可见元素
+    标题 关于
+    Stellarium Mobile 版本号
+    版权信息
+    应用图标
+    官网链接
+    Stellarium 项目版权信息
+  可点入口
+    点官网链接
+      在浏览器打开官网
+
+十一、流星雨
+  入口
+    高级 Meteor showers
+  可见元素
+    标题 Meteor showers
+    说明文字
+    Active now 分区
+    Upcoming peaks 分区
+    流星雨行
+    空状态文字
+    底部说明文字
+  流星雨行内容
+    名称
+    活动状态
+    峰值日期
+    ZHR
+    辐射点赤经
+    辐射点赤纬
+    辐射点当前高度
+    母天体
+    速度
+  状态
+    活动列表为空时显示无活跃流星雨提示
+    列表每五分钟自动刷新
+  手势
+    上下滚动
+  可点入口
+    无
+    流星雨行不可点
+
+十二、卫星过境
+  入口
+    高级 Satellite passes
+  可见元素
+    标题 Satellite passes
+    Catalog group 选择器
+    Sky window 选择器
+    Minimum altitude 选择器
+    Upcoming passes 分区
+    过境行
+    空状态文字
+    底部说明文字
+  选择器取值
+    Sky window Next 6 hours
+    Sky window Next 12 hours
+    Sky window Next 24 hours
+    Sky window Next 48 hours
+    Minimum altitude 5° above the horizon
+    Minimum altitude 10° above the horizon
+    Minimum altitude 20° above the horizon
+    Minimum altitude 30° above the horizon
+  过境行内容
+    卫星名称
+    升起时间
+    最大高度
+    最大高度时间
+    落下时间
+    距离开始时间
+    高于最低高度持续时间
+  可点入口
+    点过境行
+      跳转到该卫星
+      关闭页面
+  状态
+    无过境时显示扩大时间窗或降低高度提示
+    底部说明几何过境不计算地影和亮度
+  手势
+    上下滚动
+
+十三、彗星
+  入口
+    高级 彗星
+  可见元素
+    标题 Comet data
+    说明文字
+    Automatic update 按钮
+    Minor Planet Center only 按钮
+    底部说明文字
+  可点入口
+    点 Automatic update
+      提示 Updating comets, please wait...
+      启动自动更新回退链
+    点 Minor Planet Center only
+      提示 Updating comets, please wait...
+      仅从 MPC 更新
+  说明
+    自动更新先使用内置 MPC 快照
+    失败后回退 MPC COBS vanBuitenen
+    保留其他自定义太阳系天体
+
+十四、高度随时间变化
+  入口
+    高级 Altitude vs time
+  可见元素
+    标题 Altitude vs time
+    空状态文字
+    24 小时高度曲线图
+    当前高度与最大高度摘要
+    底部说明文字
+  图表内容
+    水平轴 0 6 12 18 24 小时
+    垂直轴 0 30 60 90 度
+    天体高度曲线
+    太阳低于负 6 度区域阴影
+    地平线
+  可点入口
+    点图表
+      刷新曲线
+  状态
+    未选中天体时显示先选中天体提示
+    选中天体变化时自动刷新
+  手势
+    上下滚动
+
+十五、AstroCalc
+  入口
+    高级 AstroCalc
+  可见元素
+    标题 AstroCalc
+    Visible tonight 分区
+    Positions now 分区
+    天体行
+    空状态文字
+    底部刷新时间文字
+  天体行内容
+    名称
+    最佳高度
+    最佳时间范围
+    当前高度
+    当前方位
+    最大高度
+    升起 中天 落下
+  可点入口
+    点天体行
+      选中并居中该天体
+      关闭页面
+  状态
+    每分钟自动刷新
+  手势
+    上下滚动
+
+十六、观测列表
+  入口
+    高级 观测列表
+  可见元素
+    标题 观测列表
+    说明文字
+    文件路径
+    条目数量
+    Add selected object 按钮
+    条目行
+    空状态文字
+    Apply as sky filter 按钮
+    Select list file 按钮
+    Clear list 按钮
+  条目行内容
+    天体名称
+    已观测标记
+    Observed 或 Unmark 按钮
+    Remove 按钮
+  可点入口
+    点条目名称
+      跳转到该天体
+      关闭页面
+    点 Observed
+      标记为已观测
+    点 Unmark
+      取消已观测标记
+    点 Remove
+      从列表移除
+    点 Add selected object
+      把当前选中天体加入列表
+    点 Apply as sky filter
+      按列表过滤天空
+    点 Select list file
+      打开文件选择器
+    点 Clear list
+      第一次进入确认状态
+      再次点击清空列表
+  状态
+    未选中天体时添加失败并提示
+    列表为空时显示空列表提示
+    列表为空时过滤和清空按钮不可用
+  文件选择器
+    标题 Select an observing list
+    起始目录 sdcard
+    过滤文本文件
+  手势
+    上下滚动
+
+十七、目镜
+  入口
+    高级 目镜
+  可见元素
+    标题 目镜
+    配置缺失提示
+    Eyepiece view 分区
+    Show eyepiece view 开关
+    Show crosshairs 开关
+    Equipment 分区
+    Telescope 选择器
+    Eyepiece 选择器
+    Barlow / corrector 选择器
+    Display 分区
+    Only zoom when an object is selected 开关
+    Limit stellar magnitude 开关
+    Hide grids and lines 开关
+    Scale image circle to eyepiece field 开关
+    Semi-transparent mask 开关
+    Show angles in degrees, minutes, seconds 开关
+  状态
+    配置缺失时显示错误提示
+  手势
+    上下滚动
+
+十八、Telrad寻星镜
+  入口
+    高级 Telrad寻星镜视场
+  可见元素
+    标题 Telrad寻星镜视场
+    说明文字
+    Sight 分区
+    Show Telrad sight 开关
+    Automatically zoom to fit the rings 开关
+    Ring diameters 分区
+    Inner ring 滑杆
+    Middle ring 滑杆
+    Outer ring 滑杆
+  手势
+    上下滚动
+
+十九、相机与CCD
+  入口
+    高级 Camera / CCD
+  可见元素
+    标题 Camera / CCD
+    配置缺失提示
+    Sensor frame 分区
+    Show sensor frame 开关
+    Camera / sensor 选择器
+    Rotation 滑杆
+    Display 分区
+    Automatically zoom to fit the sensor 开关
+    Switch to equatorial mount while showing the frame 开关
+    Show crop overlay 开关
+  状态
+    配置缺失时显示错误提示
+  手势
+    上下滚动
+
+二十、角度测量
+  入口
+    高级 角度测量
+  可见元素
+    标题 角度测量
+    实时读数区域
+    Angle 读数
+    Position angle 读数
+    Clear measurement 按钮
+    Measurement 分区
+    Enable angle measure 开关
+    Show equatorial measurement 开关
+    Show horizontal measurement 开关
+    Show position angle equatorial 开关
+    Show position angle horizontal 开关
+    Options 分区
+    Degrees, minutes, seconds format 开关
+    Show readout next to the cursor 开关
+    Link horizontal start point to the sky 开关
+    Link horizontal end point to the sky 开关
+    Keep panning with the left button 开关
+  可点入口
+    点 Clear measurement
+      清除当前测量
+  手势
+    启用后单指在天空拖动
+      测量两点角距离
+    上下滚动
+
+二十一、高级设置
+  入口
+    高级 高级设置
+  可见元素
+    标题 Advanced settings
+    Reset settings 分区
+    说明文字
+    Restore default settings 按钮
+  可点入口
+    点 Restore default settings
+      恢复显示 地点 星空文化默认设置
+      不删除已下载数据
+
+二十二、通用交互
+  页面头部
+    标题
+    返回箭头
+    点返回箭头
+      关闭当前页面
+    点标题栏
+      关闭当前页面
+  页面切换
+    打开二级页时父页面向左隐藏
+    关闭二级页后父页面重新出现
+  手势
+    页面向左滑动超过阈值
+      关闭页面
+    列表与内容区域上下滚动
+  返回键
+    有页面打开时返回上一级
+    主页时退出应用
+  外部链接
+    浏览器中打开
+  消息提示
+    位置
+      屏幕中央
+    内容
+      操作提示
+      错误提示
+    自动消失
+  启动画面
+    可见元素
+      黑底
+      应用图标
+    按 Back
+      退出应用
+
+二十三、导航速查
+  主页
+    左下按钮
+      快捷栏
+    快捷栏
+      设置
+        设置面板
+      十二个显示开关
+      搜索栏
+  设置面板
+    日期及时间
+    地景
+    所在地点
+    显示
+      天空
+      深空天体
+    星空文化
+    高级
+      目镜
+      Telrad寻星镜视场
+      Camera / CCD
+      观测列表
+      AstroCalc
+      Meteor showers
+      Satellite passes
+      Altitude vs time
+      角度测量
+      彗星
+      高级设置
+    ★商店★
+    关于
+
+二十四、未确认
+  传感器控制开关启用后的具体运动控制行为
+  商店外部链接在当前网络环境的可达性
+  独立星表浏览页
+    当前版本未发现
+  长按操作
+    仅在缩放按钮上发现按住连续缩放
+  部分新功能文字仍为英文
+    是否为最终文案未确认
