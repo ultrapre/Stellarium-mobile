@@ -218,6 +218,80 @@ float StelProjectorHammer::deltaZoom(float fov) const
 
 
 
+QString StelProjectorMollweide::getNameI18() const
+{
+	return q_("Mollweide");
+}
+
+QString StelProjectorMollweide::getDescriptionI18() const
+{
+	return q_("The Mollweide projection is an equal-area map projection introduced by Karl Mollweide in 1805.");
+}
+
+bool StelProjectorMollweide::forward(Vec3f &v) const
+{
+	const float r = std::sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
+	const float lambda = std::atan2(v[0], -v[2]);
+	const float sinDelta = v[1] / r;
+	const float delta = std::asin(sinDelta);
+
+	// Solve 2*theta + sin(2*theta) = pi*sin(delta) with Newton-Raphson iterations.
+	float theta = delta;
+	for (int i=0; i<5; ++i)
+	{
+		const float f = 2.f*theta + std::sin(2.f*theta) - static_cast<float>(M_PI)*sinDelta;
+		const float df = 2.f + 2.f*std::cos(2.f*theta);
+		theta -= f / df;
+	}
+
+	const float cosTheta = std::cos(theta);
+	v[0] = static_cast<float>(2.0*M_SQRT2/M_PI) * lambda * cosTheta;
+	v[1] = static_cast<float>(M_SQRT2) * std::sin(theta);
+	v[2] = r;
+	return true;
+}
+
+bool StelProjectorMollweide::backward(Vec3d &v) const
+{
+	const double x = v[0];
+	const double y = v[1];
+
+	const bool ok = (x*x + 4.0*y*y <= 8.0);
+
+	const double yClamped = (std::abs(y) > M_SQRT2) ? (y > 0 ? M_SQRT2 : -M_SQRT2) : y;
+	const double theta = std::asin(yClamped / M_SQRT2);
+	const double cosTheta = std::cos(theta);
+
+	double lambda;
+	if (std::abs(cosTheta) < 1e-10)
+		lambda = 0.0;
+	else
+		lambda = (x * M_PI) / (2.0 * M_SQRT2 * cosTheta);
+
+	const double sinDelta = (2.0*theta + std::sin(2.0*theta)) / M_PI;
+	const double delta = std::asin(sinDelta);
+	const double cosDelta = std::cos(delta);
+	v[0] = cosDelta * std::sin(lambda);
+	v[1] = sinDelta;
+	v[2] = -cosDelta * std::cos(lambda);
+	return ok;
+}
+
+float StelProjectorMollweide::fovToViewScalingFactor(float fov) const
+{
+	return fov;
+}
+
+float StelProjectorMollweide::viewScalingFactorToFov(float vsf) const
+{
+	return vsf;
+}
+
+float StelProjectorMollweide::deltaZoom(float fov) const
+{
+	return fov;
+}
+
 QString StelProjectorCylinder::getNameI18() const
 {
 	return q_("Cylinder");
@@ -263,6 +337,56 @@ float StelProjectorCylinder::viewScalingFactorToFov(float vsf) const
 float StelProjectorCylinder::deltaZoom(float fov) const
 {
 	return fov;
+}
+
+QString StelProjectorCylinderFill::getNameI18() const
+{
+	return q_("Equirectangular");
+}
+
+QString StelProjectorCylinderFill::getDescriptionI18() const
+{
+	return q_("Another name of this variant of the Cylindrical projection mode is <i>plate carr&eacute;e</i> (French, for 'flat square'). With this projection all parallels are equally spaced. The view is stretched to always show a 360x180 degree field of view in a fixed view direction.");
+}
+
+QString StelProjectorSinusoidal::getNameI18() const
+{
+	return q_("Sinusoidal");
+}
+
+QString StelProjectorSinusoidal::getDescriptionI18() const
+{
+	return q_("The sinusoidal projection is a <i>pseudocylindrical equal-area map projection</i>, sometimes called the Sanson-Flamsteed or the Mercator equal-area projection.");
+}
+
+bool StelProjectorSinusoidal::forward(Vec3f &v) const
+{
+	const float r = std::sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
+	const bool rval = (-r < v[1] && v[1] < r);
+	const float alpha = std::atan2(v[0],-v[2]);
+	const float delta = std::asin(v[1]/r);
+	v[0] = alpha*std::cos(delta);
+	v[1] = delta;
+	v[2] = r;
+	return rval;
+}
+
+bool StelProjectorSinusoidal::backward(Vec3d &v) const
+{
+	const bool rval = v[1]<M_PI_2 && v[1]>-M_PI_2 && v[0]>-M_PI && v[0]<M_PI;
+	const double cd = std::cos(v[1]);
+	const double pcd = v[0]/cd;
+	if (v[0]<-M_PI*cd || v[0]>M_PI*cd)
+	{
+		v[0] = -cd;
+		v[1] = 1.0;
+		v.normalize();
+		return false;
+	}
+	v[2] = -cd * std::cos(pcd);
+	v[0] = cd * std::sin(pcd);
+	v[1] = std::sin(v[1]);
+	return rval;
 }
 
 QString StelProjectorMercator::getNameI18() const
@@ -316,6 +440,41 @@ float StelProjectorMercator::deltaZoom(float fov) const
 	return fov;
 }
 
+
+QString StelProjectorMiller::getNameI18() const
+{
+	return q_("Miller cylindrical");
+}
+
+QString StelProjectorMiller::getDescriptionI18() const
+{
+	return q_("The Miller cylindrical projection is a modified Mercator projection, proposed by Osborn Maitland Miller (1897-1979) in 1942. The poles are no longer mapped to infinity.");
+}
+
+bool StelProjectorMiller::forward(Vec3f &v) const
+{
+	const float r = std::sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
+	const bool rval = (-r < v[1] && v[1] < r);
+	const float sin_delta = v[1]/r;
+	const float delta = std::asin(sin_delta);
+	v[0] = std::atan2(v[0],-v[2]);
+	v[1] = 1.25f*std::asinh(std::tan(0.8f*delta));
+	v[2] = r;
+	return rval;
+}
+
+bool StelProjectorMiller::backward(Vec3d &v) const
+{
+	const double yMax = 1.25*std::asinh(std::tan(M_PI*2.0/5.0));
+	const bool rval = v[1]<yMax && v[1]>-yMax && v[0]>-M_PI && v[0]<M_PI;
+	const double lat = 1.25*std::atan(std::sinh(0.8*v[1]));
+	const double lng = v[0];
+	const double cos_lat = std::cos(lat);
+	v[0] = cos_lat*std::sin(lng);
+	v[1] = std::sin(lat);
+	v[2] = -cos_lat*std::cos(lng);
+	return rval;
+}
 
 QString StelProjectorOrthographic::getNameI18() const
 {

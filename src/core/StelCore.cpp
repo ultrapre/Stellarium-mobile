@@ -276,6 +276,18 @@ StelProjectorP StelCore::getProjection(StelProjector::ModelViewTranformP modelVi
 		case ProjectionOrthographic:
 			prj = StelProjectorP(new StelProjectorOrthographic(modelViewTransform));
 			break;
+		case ProjectionMollweide:
+			prj = StelProjectorP(new StelProjectorMollweide(modelViewTransform));
+			break;
+		case ProjectionCylinderFill:
+			prj = StelProjectorP(new StelProjectorCylinderFill(modelViewTransform));
+			break;
+		case ProjectionSinusoidal:
+			prj = StelProjectorP(new StelProjectorSinusoidal(modelViewTransform));
+			break;
+		case ProjectionMiller:
+			prj = StelProjectorP(new StelProjectorMiller(modelViewTransform));
+			break;
 		default:
 			qWarning() << "Unknown projection type: " << (int)(projType) << "using ProjectionStereographic instead";
 			prj = StelProjectorP(new StelProjectorStereographic(modelViewTransform));

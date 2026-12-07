@@ -65,6 +65,7 @@ class StelQuickStelItem : public QQuickFramebufferObject
 	Q_PROPERTY(int lightPollution READ getLightPollution WRITE setLightPollution NOTIFY lightPollutionChanged)
 	Q_PROPERTY(int milkyWayBrightness READ getMilkyWayBrightness WRITE setMilkyWayBrightness NOTIFY milkyWayBrightnessChanged)
 	Q_PROPERTY(int linesThickness READ getLinesThickness WRITE setLinesThickness NOTIFY LinesThicknessChanged)
+	Q_PROPERTY(QString projectionName READ getProjectionName NOTIFY projectionChanged)
 public:
 	StelQuickStelItem();
 	virtual Renderer* createRenderer() const Q_DECL_OVERRIDE;
@@ -115,6 +116,8 @@ public:
 
 	Q_INVOKABLE QStringList search(const QString& name);
 	Q_INVOKABLE void gotoObject(const QString& objectName);
+	QString getProjectionName() const;
+	Q_INVOKABLE void cycleProjection(int delta);
 	QString getVersion() const {return MOBILE_GUI_VERSION;}
 	QString getModel() const;
 	Q_INVOKABLE bool isDay() const;
@@ -152,6 +155,7 @@ signals:
 	void lightPollutionChanged();
 	void milkyWayBrightnessChanged();
 	void LinesThicknessChanged();
+	void projectionChanged();
 
 private slots:
 	void update();

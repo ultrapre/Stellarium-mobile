@@ -163,6 +163,7 @@ StelDialog {
             text: qsTr("Show toast survey")
         }
 
+        StelIndexSelector {             label: qsTr("Projection")             valueText: stellarium.projectionName             onStep: stellarium.cycleProjection(delta)         } 
         StelListItem {
             checkbox: true
             action: "actionHorizontal_Flip"

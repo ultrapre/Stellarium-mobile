@@ -515,6 +515,40 @@ void StelQuickStelItem::writeStringSetting(const QString& key, QString value)
     conf->sync();
 }
 
+QString StelQuickStelItem::getProjectionName() const
+{
+	StelCore* core = StelApp::getInstance().getCore();
+	if (core == Q_NULLPTR)
+		return QString();
+	return core->projectionTypeKeyToNameI18n(core->getCurrentProjectionTypeKey());
+}
+
+void StelQuickStelItem::cycleProjection(int delta)
+{
+	StelCore* core = StelApp::getInstance().getCore();
+	if (core == Q_NULLPTR || delta == 0)
+		return;
+
+	const QStringList keys = core->getAllProjectionTypeKeys();
+	if (keys.isEmpty())
+		return;
+
+	int index = keys.indexOf(core->getCurrentProjectionTypeKey());
+	if (index < 0)
+		index = 0;
+	index = (index + delta) % keys.size();
+	if (index < 0)
+		index += keys.size();
+
+	const QString key = keys.at(index);
+	core->setCurrentProjectionTypeKey(key);
+
+	QSettings* conf = StelApp::getInstance().getSettings();
+	if (conf != Q_NULLPTR)
+		conf->setValue("projection/type", key);
+
+	emit projectionChanged();
+}
 void StelQuickStelItem::updateSkyView()
 {
     qDebug()<<"GETSTELMODULE(NebulaMgr)->updateCatalogShow()";

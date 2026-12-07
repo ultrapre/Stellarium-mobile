@@ -83,6 +83,10 @@ public:
 		ProjectionCylinder,		//!< Cylinder projection
 		ProjectionMercator,		//!< Mercator projection
 		ProjectionOrthographic,		//!< Orthographic projection
+		ProjectionMollweide,		//!< Mollweide equal-area projection
+		ProjectionCylinderFill,		//!< Plate carree filling a 360x180 degree view
+		ProjectionSinusoidal,		//!< Sinusoidal equal-area projection
+		ProjectionMiller,		//!< Miller cylindrical projection
 		ProjectionDefault = 1000,
 	};
 

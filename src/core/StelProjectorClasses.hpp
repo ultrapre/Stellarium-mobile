@@ -224,6 +224,34 @@ protected:
 	}
 };
 
+class StelProjectorMollweide : public StelProjector
+{
+public:
+	StelProjectorMollweide(ModelViewTranformP func) : StelProjector(func) {;}
+	virtual QString getNameI18() const;
+	virtual QString getDescriptionI18() const;
+	virtual float getMaxFov() const {return 185.f;}
+	bool forward(Vec3f &v) const;
+	bool backward(Vec3d &v) const;
+	float fovToViewScalingFactor(float fov) const;
+	float viewScalingFactorToFov(float vsf) const;
+	float deltaZoom(float fov) const;
+protected:
+	virtual bool hasDiscontinuity() const {return true;}
+	virtual bool intersectViewportDiscontinuityInternal(const Vec3d& p1, const Vec3d& p2) const
+	{
+		return p1[0]*p2[0]<0 && !(p1[2]<0 && p2[2]<0);
+	}
+	virtual bool intersectViewportDiscontinuityInternal(const Vec3d& capN, double capD) const
+	{
+		static const SphericalCap cap1(1,0,0);
+		static const SphericalCap cap2(-1,0,0);
+		static const SphericalCap cap3(0,0,-1);
+		SphericalCap cap(capN, capD);
+		return cap.intersects(cap1) && cap.intersects(cap2) && cap.intersects(cap3);
+	}
+};
+
 class StelProjectorCylinder : public StelProjector
 {
 public:
@@ -252,6 +280,26 @@ protected:
 	}
 };
 
+//! Plate carree variant which fills the viewport with a 360x180 degree map.
+class StelProjectorCylinderFill : public StelProjectorCylinder
+{
+public:
+	StelProjectorCylinderFill(ModelViewTranformP func) : StelProjectorCylinder(func) {;}
+	virtual QString getNameI18() const;
+	virtual QString getDescriptionI18() const;
+	virtual float getMaxFov() const {return 180.f;}
+};
+
+class StelProjectorSinusoidal : public StelProjectorCylinder
+{
+public:
+	StelProjectorSinusoidal(ModelViewTranformP func) : StelProjectorCylinder(func) {;}
+	virtual QString getNameI18() const;
+	virtual QString getDescriptionI18() const;
+	bool forward(Vec3f &win) const;
+	bool backward(Vec3d &v) const;
+};
+
 class StelProjectorMercator : public StelProjector
 {
 public:
@@ -278,6 +326,17 @@ protected:
 		SphericalCap cap(capN, capD);
 		return cap.intersects(cap1) && cap.intersects(cap2) && cap.intersects(cap2);
 	}
+};
+
+class StelProjectorMiller : public StelProjectorMercator
+{
+public:
+	StelProjectorMiller(ModelViewTranformP func) : StelProjectorMercator(func) {;}
+	virtual QString getNameI18() const;
+	virtual QString getDescriptionI18() const;
+	virtual float getMaxFov() const {return 270.f;}
+	bool forward(Vec3f &win) const;
+	bool backward(Vec3d &v) const;
 };
 
 class StelProjectorOrthographic : public StelProjector
