@@ -137,14 +137,16 @@ SET(stellarium_lib_SRCS
 	core/planetsephems/elp82b.h
 	core/planetsephems/gust86.c
 	core/planetsephems/gust86.h
-	core/planetsephems/l1.c
-	core/planetsephems/l1.h
+	core/planetsephems/l12.c
+	core/planetsephems/l12.h
 	core/planetsephems/marssat.c
 	core/planetsephems/marssat.h
 	core/planetsephems/pluto.c
 	core/planetsephems/pluto.h
-	core/planetsephems/sideral_time.c
-	core/planetsephems/sideral_time.h
+	core/planetsephems/precession.c
+	core/planetsephems/precession.h
+	core/planetsephems/sidereal_time.c
+	core/planetsephems/sidereal_time.h
 	core/planetsephems/stellplanet.c
 	core/planetsephems/stellplanet.h
 	core/planetsephems/tass17.c

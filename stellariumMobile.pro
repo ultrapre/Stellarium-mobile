@@ -246,7 +246,8 @@ HEADERS += \
 	src/core/planetsephems/l12.h \
 	src/core/planetsephems/marssat.h \
 	src/core/planetsephems/pluto.h \
-	src/core/planetsephems/sideral_time.h \
+	src/core/planetsephems/precession.h \
+	src/core/planetsephems/sidereal_time.h \
 	src/core/planetsephems/stellplanet.h \
 	src/core/planetsephems/tass17.h \
 	src/core/planetsephems/vsop87.h
@@ -350,7 +351,8 @@ SOURCES += \
 	src/core/planetsephems/l12.c \
 	src/core/planetsephems/marssat.c \
 	src/core/planetsephems/pluto.c \
-	src/core/planetsephems/sideral_time.c \
+	src/core/planetsephems/precession.c \
+	src/core/planetsephems/sidereal_time.c \
 	src/core/planetsephems/stellplanet.c \
 	src/core/planetsephems/tass17.c \
         src/core/planetsephems/vsop87.c \

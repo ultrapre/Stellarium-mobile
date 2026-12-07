@@ -32,7 +32,8 @@
 #include "Planet.hpp"
 
 #include "StelProjector.hpp"
-#include "sideral_time.h"
+#include "precession.h"
+#include "sidereal_time.h"
 #include "StelTextureMgr.hpp"
 #include "StelModuleMgr.hpp"
 #include "StarMgr.hpp"
@@ -143,7 +144,7 @@ QString Planet::getInfoString(const StelCore* core, const InfoStringGroup& flags
 		//static SolarSystem *ssystem=GETSTELMODULE(SolarSystem);
 		//double ecl= -(ssystem->getEarth()->getRotObliquity()); // BUG DETECTED! Earth's obliquity is apparently reported constant.
 		double ra_equ, dec_equ, lambda, beta;
-		double ecl= get_mean_ecliptical_obliquity(core->getJDay()) *M_PI/180.0;
+		double ecl= getRotObliquity(core->getJDE());
 		StelUtils::rectToSphe(&ra_equ,&dec_equ,getEquinoxEquatorialPos(core));
 		StelUtils::ctRadec2Ecl(ra_equ, dec_equ, ecl, &lambda, &beta);
 		if (lambda<0) lambda+=2.0*M_PI;
@@ -507,6 +508,15 @@ double Planet::getSiderealTime(double JD, double JDE) const
 	}
 	else
 		return remainder * 360. + re.offset;
+}
+
+double Planet::getRotObliquity(double JDE) const
+{
+	// JDE=2451545.0 for J2000.0
+	if (englishName=="Earth")
+		return getPrecessionAngleVondrakEpsilon(JDE);
+	else
+		return static_cast<double>(re.obliquity);
 }
 
 double Planet::getMeanSolarDay() const

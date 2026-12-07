@@ -43,11 +43,12 @@ SOURCES += \
     ../../src/core/planetsephems/calc_interpolated_elements.c \
     ../../src/core/planetsephems/elliptic_to_rectangular.c \
     ../../src/core/planetsephems/gust86.c \
-    ../../src/core/planetsephems/l1.c \
+    ../../src/core/planetsephems/l12.c \
     ../../src/core/planetsephems/marssat.c \
     ../../src/core/planetsephems/tass17.c \
     ../../src/core/planetsephems/stellplanet.c \
-    ../../src/core/planetsephems/sideral_time.c
+    ../../src/core/planetsephems/precession.c \
+    ../../src/core/planetsephems/sidereal_time.c
 
 HEADERS += \
     ../../src/core/StelUtils.hpp \
@@ -56,4 +57,5 @@ HEADERS += \
     ../../src/core/StelProjectorClasses.hpp \
     ../../src/core/RefractionExtinction.hpp \
     ../../src/core/planetsephems/stellplanet.h \
-    ../../src/core/planetsephems/sideral_time.h
+    ../../src/core/planetsephems/precession.h \
+    ../../src/core/planetsephems/sidereal_time.h

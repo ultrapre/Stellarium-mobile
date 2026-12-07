@@ -1,4 +1,6 @@
 /*
+Copyright (C) 2015 Georg Zotti
+
 This program is free software; you can redistribute it and/or modify
 it under the terms of the GNU Library General Public License as published by
 the Free Software Foundation; either version 2 of the License, or
@@ -9,39 +11,10 @@ but WITHOUT ANY WARRANTY; without even the implied warranty of
 MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 
-You should have received a copy of the GNU Library General Public License
+You should have received a copy of the GNU General Public License
 along with this program; if not, write to the Free Software
-Foundation, Inc., 51 Franklin Street, Suite 500, Boston, MA  02110-1335, USA. 
-
-Copyright (C) 2000 Liam Girdwood <liam@nova-ioe.org>
-Copyright (C) 2015 Georg Zotti (Vondrak precession, IAU-2000B nutation)
-
+Foundation, Inc., 51 Franklin Street, Suite 500, Boston, MA  02110-1335, USA.
 */
-
-#include <math.h>
-#include <assert.h>
-
-#ifndef M_PI
-#define M_PI           3.14159265358979323846
-#endif
-
-/* puts a large angle in the correct range 0 - 360 degrees */
-double range_degrees(double d)
-{
-	d = fmod( d, 360.);
-	if(d<0.) d += 360.;
-	return d;
-}
-
-/* puts a large angle in the correct range 0 - 2PI radians */
-double range_radians (double r)
-{
-	r = fmod( r, 2.*M_PI );
-	if (r<0.) r += 2.*M_PI;
-	return r;
-}
-
-/* ====================== PRECESSION (Vondrak et al. 2011) ====================== */
 
 /*
  * Precession solution following methods from:
@@ -55,7 +28,15 @@ double range_radians (double r)
  * A&A 541, C1 (2012)
  * DOI: 10.1051/0004-6361/201117274e
  * The data are only applicable for a time range of 200.000 years around J2000.
+ * This is by far enough for Stellarium as of 2015, but just to make sure I added a few asserts.
  */
+
+#include <math.h>
+#include <assert.h>
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846264338327950288
+#endif
 
 /* Interval threshold (days) for re-computing these values. with 1, compute only 1/day:  */
 #define PRECESSION_EPOCH_THRESHOLD 1.0
@@ -63,10 +44,41 @@ double range_radians (double r)
 #define NUTATION_EPOCH_THRESHOLD (1./24.)
 
 /* cache results for retrieval if recomputation is not required */
-static double c_psi_A=0.0, c_omega_A=0.0, c_chi_A=0.0, c_epsilon_A=0.0,
+
+static double c_psi_A=0.0, c_omega_A=0.0, c_chi_A=0.0, /*c_p_A=0.0, */ c_epsilon_A=0.0,
+		c_Y_A=0.0, c_X_A=0.0, c_Q_A=0.0, c_P_A=0.0,
 		c_lastJDE=-1e100;
 
 static const double arcSec2Rad=M_PI*2.0/(360.0*3600.0);
+
+static const double PQvals[8][5]=
+{ //  1/Pn         P_A:Cn       Q_A:Cn        P_A:Sn        Q_A:Sn
+  { 1.0/ 708.15, -5486.751211, -684.661560,   667.666730, -5523.863691 },
+  { 1.0/2309.00,   -17.127623, 2446.283880, -2354.886252,  -549.747450 },
+  { 1.0/1620.00,  -617.517403,  399.671049,  -428.152441,  -310.998056 },
+  { 1.0/ 492.20,   413.442940, -356.652376,   376.202861,   421.535876 },
+  { 1.0/1183.00,    78.614193, -186.387003,   184.778874,   -36.776172 },
+  { 1.0/ 622.00,  -180.732815, -316.800070,   335.321713,  -145.278396 },
+  { 1.0/ 882.00,   -87.676083,  198.296701,  -185.138669,   -34.744450 },
+  { 1.0/ 547.00,    46.140315,  101.135679,  -120.972830,    22.885731 }};
+
+static const double XYvals[14][5]=
+{ //  1/Pn          Xa:Cn          Ya:Cn         Xa:Sn         Ya:Sn
+  { 1.0/ 256.75,  -819.940624,  75004.344875, 81491.287984,  1558.515853 },
+  { 1.0/ 708.15, -8444.676815,    624.033993,   787.163481,  7774.939698 },
+  { 1.0/ 274.20,  2600.009459,   1251.136893,  1251.296102, -2219.534038 },
+  { 1.0/ 241.45,  2755.175630,  -1102.212834, -1257.950837, -2523.969396 },
+  { 1.0/2309.00,  -167.659835,  -2660.664980, -2966.799730,   247.850422 },
+  { 1.0/ 492.20,   871.855056,    699.291817,   639.744522,  -846.485643 },
+  { 1.0/ 396.10,    44.769698,    153.167220,   131.600209, -1393.124055 },
+  { 1.0/ 288.90,  -512.313065,   -950.865637,  -445.040117,   368.526116 },
+  { 1.0/ 231.10,  -819.415595,    499.754645,   584.522874,   749.045012 },
+  { 1.0/1610.00,  -538.071099,   -145.188210,   -89.756563,   444.704518 },
+  { 1.0/ 620.00,  -189.793622,    558.116553,   524.429630,   235.934465 },
+  { 1.0/ 157.87,  -402.922932,    -23.923029,   -13.549067,   374.049623 },
+  { 1.0/ 220.30,   179.516345,   -165.405086,  -210.157124,  -171.330180 },
+  { 1.0/1200.00,    -9.814756,      9.344131,   -44.919798,   -22.899655 }};
+
 
 static const double precVals[18][7]=
 { // 1/Pn         psi_A:Cn       om_A:Cn       chi_A:Cn         psi_A:Sn       om_A:Sn       chi_A:Sn
@@ -119,13 +131,19 @@ void getPrecessionAnglesVondrak(const double jde, double *epsilon_A, double *chi
 		double Omega_A=0.0;
 		double Chi_A=0.0;
 		double Epsilon_A=0.0;
+		//double p_A=0.0; // currently unused. The data don't disturb.
 		int i;
 		for (i=0; i<18; ++i)
 		{
 			double invP=precVals[i][0];
+			double sin2piT_P, cos2piT_P;
+#ifdef _GNU_SOURCE
+			sincos(T2pi*invP, &sin2piT_P, &cos2piT_P);
+#else
 			double phase=T2pi*invP;
-			double sin2piT_P=sin(phase);
-			double cos2piT_P=cos(phase);
+			sin2piT_P= sin(phase);
+			cos2piT_P= cos(phase);
+#endif
 			Psi_A   += precVals[i][1]*cos2piT_P + precVals[i][4]*sin2piT_P;
 			Omega_A += precVals[i][2]*cos2piT_P + precVals[i][5]*sin2piT_P;
 			Chi_A   += precVals[i][3]*cos2piT_P + precVals[i][6]*sin2piT_P;
@@ -134,25 +152,111 @@ void getPrecessionAnglesVondrak(const double jde, double *epsilon_A, double *chi
 		for (i=0; i<10; ++i)
 		{
 			double invP=p_epsVals[i][0];
+			double sin2piT_P, cos2piT_P;
+#ifdef _GNU_SOURCE
+			sincos(T2pi*invP, &sin2piT_P, &cos2piT_P);
+#else
 			double phase=T2pi*invP;
-			double sin2piT_P=sin(phase);
-			double cos2piT_P=cos(phase);
+			sin2piT_P= sin(phase);
+			cos2piT_P= cos(phase);
+#endif
+			//p_A       += p_epsVals[i][1]*cos2piT_P + p_epsVals[i][3]*sin2piT_P;
 			Epsilon_A += p_epsVals[i][2]*cos2piT_P + p_epsVals[i][4]*sin2piT_P;
 		}
 
 		Psi_A     += (( 289.e-9*T - 0.00740913)*T + 5042.7980307)*T +  8473.343527;
 		Omega_A   += (( 151.e-9*T + 0.00000146)*T -    0.4436568)*T + 84283.175915;
 		Chi_A     += (( -61.e-9*T + 0.00001472)*T +    0.0790159)*T -    19.657270;
+		//p_A       += ((271.e-9*T - 0.00710733)*T + 5043.0520035)*T +  8134.017132;
 		Epsilon_A += ((-110.e-9*T - 0.00004039)*T +    0.3624445)*T + 84028.206305;
 		c_psi_A     = arcSec2Rad*Psi_A;
 		c_omega_A   = arcSec2Rad*Omega_A;
 		c_chi_A     = arcSec2Rad*Chi_A;
+		// c_p_A     = arcSec2Rad*p_A;
 		c_epsilon_A = arcSec2Rad*Epsilon_A;
 	}
 	*psi_A     = c_psi_A;
 	*omega_A   = c_omega_A;
 	*chi_A     = c_chi_A;
 	*epsilon_A = c_epsilon_A;
+}
+
+void getPrecessionAnglesVondrakPQXYe(const double jde, double *vP_A, double *vQ_A, double *vX_A, double *vY_A, double *vepsilon_A)
+{
+	if (fabs(jde-c_lastJDE) > PRECESSION_EPOCH_THRESHOLD)
+	{
+		c_lastJDE=jde;
+		double T=(jde-2451545.0)* (1.0/36525.0);
+		assert(fabs(T)<=2000); // MAKES SURE YOU NEVER OVERSTRETCH THIS!
+		double T2pi= T*(2.0*M_PI); // Julian centuries from J2000.0, premultiplied by 2Pi
+		// these are actually small greek letters in the papers.
+		double P_A=0.0;
+		double Q_A=0.0;
+		double X_A=0.0;
+		double Y_A=0.0;
+		double Epsilon_A=0.0;
+		int i;
+		for (i=0; i<8; ++i)
+		{
+			double invP=PQvals[i][0];
+			double sin2piT_P, cos2piT_P;
+#ifdef _GNU_SOURCE
+			sincos(T2pi*invP, &sin2piT_P, &cos2piT_P);
+#else
+			double phase=T2pi*invP;
+			sin2piT_P= sin(phase);
+			cos2piT_P= cos(phase);
+#endif
+			P_A += PQvals[i][1]*cos2piT_P + PQvals[i][3]*sin2piT_P;
+			Q_A += PQvals[i][2]*cos2piT_P + PQvals[i][4]*sin2piT_P;
+		}
+		for (i=0; i<14; ++i)
+		{
+			double invP=XYvals[i][0];
+			double sin2piT_P, cos2piT_P;
+#ifdef _GNU_SOURCE
+			sincos(T2pi*invP, &sin2piT_P, &cos2piT_P);
+#else
+			double phase=T2pi*invP;
+			sin2piT_P= sin(phase);
+			cos2piT_P= cos(phase);
+#endif
+			X_A += XYvals[i][1]*cos2piT_P + XYvals[i][3]*sin2piT_P;
+			Y_A += XYvals[i][2]*cos2piT_P + XYvals[i][4]*sin2piT_P;
+		}
+		for (i=0; i<10; ++i)
+		{
+			double invP=p_epsVals[i][0];
+			double sin2piT_P, cos2piT_P;
+#ifdef _GNU_SOURCE
+			sincos(T2pi*invP, &sin2piT_P, &cos2piT_P);
+#else
+			double phase=T2pi*invP;
+			sin2piT_P= sin(phase);
+			cos2piT_P= cos(phase);
+#endif
+			//p_A       += p_epsVals[i][1]*cos2piT_P + p_epsVals[i][3]*sin2piT_P;
+			Epsilon_A += p_epsVals[i][2]*cos2piT_P + p_epsVals[i][4]*sin2piT_P;
+		}
+
+		// Now the polynomial terms in T. Horner's scheme is best again.
+		P_A       += (( 110.e-9*T - 0.00028913)*T -    0.1189000)*T +  5851.607687;
+		Q_A       += ((-437.e-9*T - 0.00000020)*T +    1.1689818)*T -  1600.886300;
+		X_A       += ((-152.e-9*T - 0.00037173)*T +    0.4252841)*T +  5453.282155;
+		Y_A       += ((+231.e-9*T - 0.00018725)*T -    0.7675452)*T - 73750.930350;
+		Epsilon_A += (( 110.e-9*T - 0.00004039)*T +    0.3624445)*T + 84028.206305;
+		c_P_A       = arcSec2Rad*P_A;
+		c_Q_A       = arcSec2Rad*Q_A;
+		c_X_A       = arcSec2Rad*X_A;
+		c_Y_A       = arcSec2Rad*Y_A;
+		c_epsilon_A = arcSec2Rad*Epsilon_A;
+	}
+	*vP_A       = c_P_A;
+	*vQ_A       = c_Q_A;
+	*vX_A       = c_X_A;
+	*vY_A       = c_Y_A;
+	*vepsilon_A = c_epsilon_A;
+
 }
 
 //! Just return (often cached) ecliptic obliquity. [radians]
@@ -162,8 +266,14 @@ double getPrecessionAngleVondrakEpsilon(const double jde)
 	getPrecessionAnglesVondrak(jde, &epsilon_A, &dummy_chi_A, &dummy_omega_A, &dummy_psi_A);
 	return epsilon_A;
 }
+//! Just return (presumably precomputed) ecliptic obliquity.
+double getPrecessionAngleVondrakCurrentEpsilonA(void)
+{
+	return c_epsilon_A;
+}
 
 // ====================== NUTATION IAU-2000B below.
+
 
 struct nut2000B
 {
@@ -203,6 +313,7 @@ static const struct nut2000B nut2000Btable[78] = {
 {  0,  0,  0,  2,  0,    14.77,      63384,      11,    -1220,     0,   -150,    29},
 {  0,  0,  2,  2,  2,     7.10,     -38571,      -1,    16452,   -11,    158,    68},
 { -2,  0,  0,  2,  0,  -205.89,     -47722,       0,      477,     0,    -18,   -25},
+
 {  2,  0,  2,  0,  2,     6.86,     -31046,      -1,    13238,   -11,    131,    59},
 {  1,  0,  2, -2,  2,    23.94,      28593,       0,   -12338,    10,     -1,    -3},
 { -1,  0,  2,  0,  1,    26.98,      20441,      21,   -10758,     0,     10,    -3},
@@ -224,6 +335,7 @@ static const struct nut2000B nut2000Btable[78] = {
 {  0,  0,  0,  2,  1,    14.80,      -6302,     -11,     3272,     0,      2,     4},
 {  1,  0,  2, -2,  1,    23.86,       5800,      10,    -3045,     0,      2,    -1},
 {  2,  0,  2, -2,  2,    12.81,       6443,       0,    -2768,     0,     -7,    -4},
+
 { -2,  0,  0,  2,  1,  -199.84,      -5774,     -11,     3041,     0,    -15,    -5},
 {  2,  0,  2,  0,  1,     6.85,      -5350,       0,     2695,     0,     21,    12},
 {  0, -1,  2, -2,  1,   346.60,      -4752,     -11,     2719,     0,     -3,    -3},
@@ -245,6 +357,7 @@ static const struct nut2000B nut2000Btable[78] = {
 {  1,  1,  2,  0,  2,     8.91,       2481,       0,    -1062,     0,     -7,    -3},
 {  2,  0,  0,  0,  1,    13.81,       2179,       0,    -1129,     0,     -2,    -2},
 { -1,  1,  0,  1,  0,  3232.87,       3276,       0,       -9,     0,      1,     0},
+
 {  1,  1,  0,  0,  0,    25.62,      -3389,       0,       35,     0,      5,    -2},
 {  1,  0,  2,  0,  0,     9.11,       3339,       0,     -107,     0,    -13,     1},
 { -1,  0,  2, -2,  1,   -32.61,      -1987,       0,     1073,     0,     -6,    -2},
@@ -271,15 +384,21 @@ static double c_jdeLastNut=-1e-100;
 //! Ref: Dennis D. McCarthy and Brian J. Luzum: An Abridged Model of the Precession-Nutation of the Celestial Pole.
 //! Celestial Mechanics and Dynamical Astronomy 85: 37-49, 2003.
 //! This model provides accuracy better than 1 milli-arcsecond in the time 1995-2050.
+//! TODO: find out drift rate behaviour e.g. in 17./18. century, maybe use nutation only e.g. 1610-2200?
 //! @return deltaPsi, deltaEps [radians]
 //! @param JDE Julian Day, TT
-//! @note For better comparison with reference values, we provide non-zero results
-//! for the time range -4000...+8000. To avoid a jump, a linear fade-in/fade-out is
-//! applied within 100 days before and after the limit dates.
+//! @note The model promises mas accuracy in the present era but gives no comment on long-time effects. Given that nutation was discovered in the early 18th century,
+//! we used to set the returned values to zero before 1500 and after 2500. However, for better comparison with reference values,
+//! we now provide non-zero results for the time range -4000...+8000.
+//! To avoid a jump, a linear fade-in/fade-out is applied within 100 days before and after the limit dates.
 void getNutationAngles(const double JDE, double *deltaPsi, double *deltaEpsilon)
 {
+// 1.1.1500
+//#define NUT_BEGIN 2268932.5
 // 1.1.-4000
 #define NUT_BEGIN 260057.5
+// 1.1.2500
+//#define NUT_END 2634166.5
 // 1.1.8000
 #define NUT_END	4642999.5
 #define NUT_TRANSITION 100.0
@@ -336,58 +455,4 @@ void getNutationAngles(const double JDE, double *deltaPsi, double *deltaEpsilon)
 
 	*deltaPsi=c_deltaPsi*limiter;
 	*deltaEpsilon=c_deltaEps*limiter;
-}
-
-/* Calculate the mean sidereal time at the meridian of Greenwich (GMST) of a given date.
- * returns mean sidereal time (degrees).
- * MAKE SURE argument JD is UT, not TT!
- * Expression (43) given in:
- * N. Capitaine, P.T.Wallace, J. Chapront: Expressions for IAU 2000 precession quantities.
- * A&A412, 567-586 (2003)
- * DOI: 10.1051/0004-6361:20031539
- */
-double get_mean_sidereal_time (double JD, double JDE)
-{
-	double sidereal, UT1, t, tu;
-
-	UT1=(JD-floor(JD) +0.5) * 86400.; // time in seconds
-	t=(JDE-2451545.)/36525.;
-	tu=(JD-2451545.)/36525.;
-
-	sidereal= (((-0.000000002454*t-0.00000199708)*t-0.0000002926)*t+0.092772110)*t*t;
-	sidereal += (t-tu)*307.4771013;
-	sidereal += 8640184.79447825*tu + 24110.5493771;
-	sidereal += UT1;
-
-	// this is expressed in seconds. We need degrees.
-	// 1deg=4tempMin=240tempSec
-	sidereal *= 1./240.;
-
-	/* add again a convenient multiple of 360 degrees */
-	sidereal = range_degrees (sidereal);
-
-	return sidereal;
-}
-
-
-/* Calculate the apparent sidereal time at the meridian of Greenwich of a given date.
- * returns apparent sidereal time (degrees).
- * Formula 11.1, 11.4 pg 83
- * Modified to use nutation IAU-2000B and Vondrak precession.
- */
-double get_apparent_sidereal_time (double JD, double JDE)
-{
-	double meanSidereal = get_mean_sidereal_time (JD, JDE);
-
-	// add corrections for nutation in longitude and for the true obliquity of the ecliptic
-	double deltaPsi, deltaEps;
-	getNutationAngles(JDE, &deltaPsi, &deltaEps);
-
-	return meanSidereal+ (deltaPsi*cos(getPrecessionAngleVondrakEpsilon(JDE) + deltaEps))*180./M_PI;
-}
-
-/* Calculate the mean ecliptic obliquity of date in degrees (Vondrak 2011). */
-double get_mean_ecliptical_obliquity(double JDE)
-{
-	return getPrecessionAngleVondrakEpsilon(JDE)*180./M_PI;
 }

@@ -577,7 +577,7 @@ QString StelQuickStelItem::getEquationOfTimeText() const
 	const double JDE = core->getJDay();
 	const double T = (JDE - 2451545.0) / 36525.0;
 	const double tau = T * 0.1;
-	const double epsilon = ssystem->getEarth()->getRotObliquity();
+	const double epsilon = ssystem->getEarth()->getRotObliquity(JDE);
 	const double e = (-0.0000001267*T - 0.000042037)*T + 0.016708634;
 	const double M = ((-0.0001537*T + 35999.05029)*T + 357.52911) * M_PI_180;
 	double Lo = std::fmod(280.4664567 + tau*(360007.6982779 + tau*(0.03032028 + tau*(1./49931. + tau*(-1./15300. - tau/2000000.)))), 360.0);

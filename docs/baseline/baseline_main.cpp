@@ -24,7 +24,8 @@
 
 extern "C" {
 #include "planetsephems/stellplanet.h"
-#include "planetsephems/sideral_time.h"
+#include "planetsephems/precession.h"
+#include "planetsephems/sidereal_time.h"
 }
 
 namespace
@@ -52,7 +53,7 @@ QString str(const QString& s)
 struct Body
 {
     const char* name;
-    void (*func)(double, double[3], void*);
+    void (*func)(double, double[3], double[3], void*);
 };
 
 const Body bodies[] = {
@@ -233,7 +234,7 @@ void printSidereal(double jd)
     out << "{\"jd\":" << num(jd)
         << ",\"gmst_deg\":" << num(get_mean_sidereal_time(jd, jd))
         << ",\"gast_deg\":" << num(get_apparent_sidereal_time(jd, jd))
-        << ",\"mean_obliquity_deg\":" << num(get_mean_ecliptical_obliquity(jd))
+        << ",\"mean_obliquity_deg\":" << num(getPrecessionAngleVondrakEpsilon(jd) * 180.0 / M_PI)
         << "}";
 }
 
@@ -281,7 +282,8 @@ void printRiseTransitSet(const char* label, double jd0, double latDeg, double lo
     for (double jd = jd0; jd <= jd0 + 1.0; jd += step)
     {
         double xyz[3];
-        get_earth_helio_coordsv(jd, xyz, Q_NULLPTR);
+        double dummyVel[3];
+        get_earth_helio_coordsv(jd, xyz, dummyVel, Q_NULLPTR);
         Vec3d earth(xyz[0], xyz[1], xyz[2]);
         Vec3d sun = -earth;
         Vec3d e = vsop87ToJ2000(sun);
@@ -312,8 +314,9 @@ void printMoonPhase(double jd)
 {
     double moonXyz[3];
     double earthXyz[3];
-    get_lunar_parent_coordsv(jd, moonXyz, Q_NULLPTR);
-    get_earth_helio_coordsv(jd, earthXyz, Q_NULLPTR);
+    double dummyVel[3];
+    get_lunar_parent_coordsv(jd, moonXyz, dummyVel, Q_NULLPTR);
+    get_earth_helio_coordsv(jd, earthXyz, dummyVel, Q_NULLPTR);
     const Vec3d moon(moonXyz[0], moonXyz[1], moonXyz[2]);
     const Vec3d sun(-earthXyz[0], -earthXyz[1], -earthXyz[2]);
     double moonLon = 0.0, moonLat = 0.0, sunLon = 0.0, sunLat = 0.0;
@@ -418,7 +421,8 @@ int main(int argc, char** argv)
         if (j) out << ",";
         const double jd = ephemJds[j];
         double earthXyz[3];
-        get_earth_helio_coordsv(jd, earthXyz, Q_NULLPTR);
+        double dummyVel[3];
+        get_earth_helio_coordsv(jd, earthXyz, dummyVel, Q_NULLPTR);
         const Vec3d earth(earthXyz[0], earthXyz[1], earthXyz[2]);
 
         out << "{\"jd\":" << num(jd) << ",\"bodies\":{";
@@ -428,7 +432,8 @@ int main(int argc, char** argv)
             if (!first) out << ",";
             first = false;
             double xyz[3];
-            bodies[i].func(jd, xyz, Q_NULLPTR);
+            double xyzdot[3];
+            bodies[i].func(jd, xyz, xyzdot, Q_NULLPTR);
             Vec3d helio(xyz[0], xyz[1], xyz[2]);
             Vec3d geo;
             if (QString(bodies[i].name) == "Moon")
