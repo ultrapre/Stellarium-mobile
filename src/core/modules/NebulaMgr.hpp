@@ -405,7 +405,7 @@ public:
 
     void setObservingList(QString observingfile);
 
-    QString getDSOCatNum(Nebula n,int i);
+    QString getDSOCatNum(const Nebula& n, int i);
 
 	///////////////////////////////////////////////////////////////////////////
 	// Properties setters and getters

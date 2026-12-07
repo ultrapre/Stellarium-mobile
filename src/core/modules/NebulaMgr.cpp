@@ -53,6 +53,7 @@
 #include <QRegExp>
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
+#include <QSet>
 #include <QSettings>
 
 // Define version of valid Stellarium DSO Catalog
@@ -490,13 +491,11 @@ void NebulaMgr::init()
 
 
     QSettings* conf1 = StelApp::getInstance().getSettings();
-    QString observingfile = conf1->value("astro/observingListFile").toString();
-    observingfile=observingfile.replace("file://","");
-    qDebug()<<"file: "<<observingfile;
-    if (observingfile == NULL) {
-        return;
-    }
-    setObservingList(observingfile);
+    QString observingfile = conf1->value("astro/observingListFile").toString().trimmed();
+    observingfile = observingfile.replace("file://", "");
+    qDebug() << "Observing list file:" << observingfile;
+    if (!observingfile.isEmpty() && QFile::exists(observingfile))
+        setObservingList(observingfile);
 }
 
 struct DrawNebulaFuncObject
@@ -3436,7 +3435,7 @@ QStringList NebulaMgr::listMatchingObjects(const QString& objPrefix, int maxNbIt
 }
 
 
-QString NebulaMgr::getDSOCatNum(Nebula n,int i){
+QString NebulaMgr::getDSOCatNum(const Nebula& n, int i){
     if (i==16) return QString::number(n.NGC_nb);
     if (i==17) return QString::number(n.IC_nb);
     if (i==18) return QString::number(n.M_nb);
@@ -3472,15 +3471,14 @@ QString NebulaMgr::getDSOCatNum(Nebula n,int i){
 void NebulaMgr::setObservingList(QString observingfile)
 {
     QFile f(observingfile);
-    f.open(QIODevice::ReadOnly);
-    QString content=QString::fromUtf8(f.readAll());
-    QStringList lines;
-    if (content.contains("\\r\n"))
-        lines = content.split("\\r\n");
-    else if (content.contains("\r\n"))
-        lines = content.split("\r\n");
-    else
-        lines = content.split("\n");
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+        qWarning() << "Unable to open observing list:" << observingfile;
+        return;
+    }
+    const QString content = QString::fromUtf8(f.readAll());
+    f.close();
+    const QStringList lines = content.split(QRegularExpression("[\\r\\n]+"), Qt::SkipEmptyParts);
 
     QMap<QString,int> typedic;
     typedic["NGC"]=16;
@@ -3523,59 +3521,75 @@ void NebulaMgr::setObservingList(QString observingfile)
     typedic["vdBHa"]=44;
 
 
-    QMap<int,QList<QString>> observingData;
-    QMap<int,QList<QString>> observedData;
+    QMap<int, QSet<QString>> observingData;
+    QMap<int, QSet<QString>> observedData;
 
-    for (auto line : lines){
-        line=line.replace("\r","").replace("\\r","");
-        QRegularExpressionMatch match,match1;
-        match=QRegularExpression("^([A-z]+) *(.+)\t(.*)$").match(line);
-        match1=QRegularExpression("^([A-z]+) *(.+)$").match(line);
-        if (match.hasMatch()){
-            QString cat=match.captured(1);
-            QString num=match.captured(2);
-            if (cat=="Sh"&&num.startsWith("2-"))
-                num=num.mid(2);
-            if (typedic.contains(cat)) {
-                qDebug()<<cat<<":"<<num;
-                if(!observedData.contains(typedic[cat]))
-                    observedData[typedic[cat]]={};
-                if(!observedData[typedic[cat]].contains(num))
-                    observedData[typedic[cat]].append(num);
-            }
+    auto typeForCat = [&typedic](const QString& cat) -> int {
+        for (auto it = typedic.constBegin(); it != typedic.constEnd(); ++it)
+        {
+            if (it.key().compare(cat, Qt::CaseInsensitive) == 0)
+                return it.value();
         }
-        else if(match1.hasMatch()){
-            match=match1;
-            QString cat=match.captured(1);
-            QString num=match.captured(2);
-            if (cat=="Sh"&&num.startsWith("2-"))
-                num=num.mid(2);
-            if (typedic.contains(cat)) {
-                qDebug()<<cat<<":"<<num;
-                if(!observingData.contains(typedic[cat]))
-                    observingData[typedic[cat]]={};
-                if(!observingData[typedic[cat]].contains(num))
-                    observingData[typedic[cat]].append(num);
-            }
-        }
+        return -1;
+    };
+
+    static const QRegularExpression lineRx(
+        QStringLiteral("^\\s*([A-Za-z]+)\\s*([0-9][0-9\\-]*)\\s*(?:\\t.*)?$"));
+
+    for (const QString& rawLine : lines)
+    {
+        const QString line = rawLine.trimmed();
+        if (line.isEmpty() || line.startsWith('#') || line.startsWith(';') || line.startsWith("//"))
+            continue;
+
+        const QRegularExpressionMatch m = lineRx.match(line);
+        if (!m.hasMatch())
+            continue;
+
+        QString num = m.captured(2);
+        if (num.isEmpty())
+            continue;
+
+        // Sharpless second edition is written "Sh 2-123" in some lists.
+        if (num.startsWith("2-"))
+            num = num.mid(2);
+
+        const int type = typeForCat(m.captured(1));
+        if (type < 0)
+            continue;
+
+        // A line containing a tab is treated as "already observed"; a plain
+        // line is treated as "planned for observing".
+        QMap<int, QSet<QString>>& dst = rawLine.contains('\t') ? observedData : observingData;
+        dst[type].insert(num);
     }
 
+    // Clear previous results so that applying a new list does not keep stale
+    // objects marked forever.
+    for (const auto& n : dsoArray)
+    {
+        n->observing_nb = false;
+        n->observed_nb = false;
+    }
 
-    for (int e=16;e<45;e++){
-        if (observingData.contains(e)){
-            for (const auto& n : dsoArray){
-                if(observingData[e].contains(getDSOCatNum(*n,e))){
-                    qDebug()<<QString::number(e)<<getDSOCatNum(*n,e);
-                    n->observing_nb=true;
-                }
+    for (const auto& n : dsoArray)
+    {
+        for (auto it = observingData.constBegin(); it != observingData.constEnd(); ++it)
+        {
+            const QString id = getDSOCatNum(*n, it.key());
+            if (id != "0" && !id.isEmpty() && it.value().contains(id))
+            {
+                n->observing_nb = true;
+                break;
             }
         }
-        if (observedData.contains(e)){
-            for (const auto& n : dsoArray){
-                if(observedData[e].contains(getDSOCatNum(*n,e))){
-                    qDebug()<<QString::number(e)<<getDSOCatNum(*n,e);
-                    n->observed_nb=true;
-                }
+        for (auto it = observedData.constBegin(); it != observedData.constEnd(); ++it)
+        {
+            const QString id = getDSOCatNum(*n, it.key());
+            if (id != "0" && !id.isEmpty() && it.value().contains(id))
+            {
+                n->observed_nb = true;
+                break;
             }
         }
     }
